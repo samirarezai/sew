@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="360" viewBox="0 0 700 360" role="img" aria-labelledby="title">
+<title id="title">Short-sleeve crew-neck T-shirt, front and back flats</title>
+<defs><g id="body" stroke="#23494b" stroke-width="2" stroke-linejoin="round">
+<path fill="#bcdad6" d="M100 48 L61 61 15 104 44 135 63 119 62 244 204 244 203 119 222 135 251 104 205 61 166 48 Z"/>
+<path fill="none" d="M61 61 Q85 91 63 119 M205 61 Q181 91 203 119"/>
+<path fill="none" stroke-dasharray="3 3" d="M62 238 H204 M20 100 L48 131 M246 100 L218 131"/></g></defs>
+<rect width="700" height="360" fill="#faf8f2"/>
+<g font-family="sans-serif" fill="#23494b" text-anchor="middle">
+<text x="350" y="30" font-size="20">Short-sleeve cotton jersey tee</text>
+<g transform="translate(48 25)"><use href="#body"/><path fill="#faf8f2" stroke="#23494b" stroke-width="2" d="M100 48 Q133 102 166 48 Z"/><path fill="none" stroke="#23494b" stroke-width="2" d="M95 50 Q133 112 171 50"/></g>
+<g transform="translate(382 25)"><use href="#body"/><path fill="#faf8f2" stroke="#23494b" stroke-width="2" d="M100 48 Q133 62 166 48 Z"/><path fill="none" stroke="#23494b" stroke-width="2" d="M95 50 Q133 70 171 50"/></g>
+<text x="181" y="300">Front · cut one on fold</text><text x="515" y="300">Back · cut one on fold</text>
+<text x="350" y="334">Set-in sleeve · cut one mirrored pair     /     Neckband · cut one strip</text></g></svg>

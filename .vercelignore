@@ -1,0 +1,12 @@
+.venv
+.env
+.env.*
+.aws/
+.codex/
+.agents/
+__pycache__
+**/__pycache__
+mobile
+output
+test_photos
+tests

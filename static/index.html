@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Turn a written T-shirt description and your measurements into a printable sewing pattern. No API key needed.">
+  <title>Sew · From words to pattern</title><link rel="stylesheet" href="/static/style.css">
+</head>
+<body><main>
+  <header><nav><a href="/" class="brand">S E W <span>the pattern studio</span></a><span class="badge">No API key needed</span></nav>
+    <p class="eyebrow">A little planning. Something handmade.</p>
+    <h1>Your next tee<br>starts with a few words.</h1>
+    <p class="intro">Write a shirt script, review the measurements, and make a pattern for your next cotton jersey sample.</p>
+    <div class="steps"><span>01 Describe</span><span>02 Measure</span><span>03 Make</span></div>
+  </header>
+  <form id="form">
+    <section aria-labelledby="describe-title"><div class="section-heading"><span class="number">01</span><div><h2 id="describe-title">Start with a shirt script</h2><p>A plain-text description, with named measurements in centimeters.</p></div></div>
+      <div id="examples" class="examples" aria-label="Example scripts"></div>
+      <p class="caption">Examples use fictional measurements. Selecting one replaces the script only; apply it to update the form.</p>
+      <label for="description">Your script</label>
+      <textarea id="description" rows="5" maxlength="2000" placeholder="A cotton jersey crew-neck T-shirt. Body chest 92 cm, chest width 50 cm, shirt length 64 cm…" aria-describedby="script-help"></textarea>
+      <p id="script-help" class="caption">This is a rule-based text parser. It reads the eight measurement names below. Include “cm” after each value. Fit words, colors and details do not alter the pattern.</p>
+      <div class="actions"><button id="describe" type="button">Apply script</button><span id="script-state" class="caption">Or enter measurements manually below.</span></div>
+      <div id="interpretation" class="notice" hidden></div>
+      <details><summary>What can I make?</summary><p>Only crew-neck cotton jersey T-shirts with short set-in sleeves. Hoodies, collars, V-necks, raglan and long sleeves are outside this draft. Unspecified neckline and sleeves default to the supported style.</p><p>Your text is sent to this app’s parser, with no AI provider involved. Scripts are text, never executable code.</p></details>
+    </section>
+    <section aria-labelledby="sizes-title"><div class="section-heading"><span class="number">02</span><div><h2 id="sizes-title">Make it your size</h2><p>Measure a well-fitting tee flat, without stretching it. All values are in cm.</p></div></div>
+      <div class="style-grid"><label>Garment<select id="garment"><option value="t_shirt">T-shirt</option><option value="other">Other · unsupported</option><option value="unclear">Unclear</option></select></label><label>Neckline<select id="neckline"><option value="crew">Crew neck</option><option value="v_neck">V-neck · unsupported</option><option value="other">Other · unsupported</option><option value="unclear">Unclear</option></select></label><label>Sleeves<select id="sleeve"><option value="short_set_in">Short set-in</option><option value="other">Other · unsupported</option><option value="unclear">Unclear</option></select></label></div>
+      <div class="grid" id="sizes"></div>
+      <div class="summary-bar"><span id="progress">0 of 8 measurements</span><span id="ease">Chest ease appears here</span></div>
+      <div class="actions"><button id="example" type="button">Fill blanks with everyday sizes</button><button id="clear-form" type="button" class="quiet">Clear form</button></div>
+      <p class="caption">Chest ease = twice the shirt chest width minus body chest. Examples and proportional drafting are starting points, not a fit guarantee.</p>
+    </section>
+    <section aria-labelledby="make-title"><div class="section-heading"><span class="number">03</span><div><h2 id="make-title">Preview, print, sew</h2><p>Four pieces: front, back, sleeve and neckband.</p></div></div>
+      <button id="preview" type="button">Preview stitching lines</button>
+      <figure id="preview-panel" hidden><img id="preview-image" alt="Full-scale stitching-line layout of the front, back, sleeve and neckband"><figcaption>Screen preview is not actual size. SVG contains stitching lines only, without cutting allowances.</figcaption></figure>
+      <label class="check"><input id="reviewed" type="checkbox" required><span>I’ve reviewed every size and style selection, and I’m using cotton jersey.</span></label>
+      <label for="format">Download format</label><select id="format"><option value="pdf">A4 tiled PDF · includes cutting allowances</option><option value="svg">Full-scale SVG · stitching lines only</option></select>
+      <button id="download" class="primary" type="submit">Download pattern <span aria-hidden="true">↗</span></button>
+      <details open><summary>Before you cut your fabric</summary><ol><li>For PDF, print the calibration page at 100% / actual size. Measure both sides of the 10 cm square.</li><li>Trim to tile frames and tape each piece using its row and column labels.</li><li>PDF allowances: 1 cm seams, 2 cm hems, none at center folds. Add matching marks by hand.</li><li>Sew a sample first. Neckband length uses 85% of the neckline; test your fabric’s stretch and recovery.</li></ol></details>
+    </section>
+  </form>
+  <footer>Made for the first sample, and the next improvement. <a href="/docs">API documentation</a></footer>
+  <p id="status" role="status" aria-live="polite"></p>
+</main><script src="/static/app.js" defer></script></body></html>

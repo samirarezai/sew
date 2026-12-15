@@ -1,0 +1,11 @@
+{
+  "unit": "cm",
+  "body_chest": 92,
+  "flat_chest": 50,
+  "flat_hem": 50,
+  "shirt_length": 64,
+  "shoulder_span": 41,
+  "sleeve_length": 19,
+  "flat_sleeve_opening": 16,
+  "finished_band_width": 1.5
+}

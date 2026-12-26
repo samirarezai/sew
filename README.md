@@ -102,3 +102,7 @@ node --check static/app.js
 The regression suite covers every example through parsing, preview, PDF and SVG export with empty provider credentials, plus invalid units/dimensions, unsupported styles, review requirements, invalid geometry and routes.
 
 The Flutter companion remains in `mobile/`; see [mobile setup](mobile/README.md). Vercel hosts the web app and Python API, not the Android/iOS application.
+
+### Pattern dimensions and point references
+
+Each piece has a rectangular frame, named boundary and construction points, and centimeter measurements on every stitching edge. Curved edges use sampled curve length, not endpoint distance. Prefixes identify front (`F`), back (`B`), sleeve (`S`), and neckband (`N`); for example `F-A/B` is the front neckline. Thin dashed construction guides show neck width, half shoulder, armhole depth, half chest, sleeve length, cap width/height, and the neckband fold. All values are derived from the existing draft geometry; they do not change the cut or add allowances to SVG. The same references appear in tiled PDFs. Scroll the preview to read labels at a larger size.

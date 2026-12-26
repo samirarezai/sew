@@ -32,7 +32,7 @@
     </section>
     <section aria-labelledby="make-title"><div class="section-heading"><span class="number">03</span><div><h2 id="make-title">Preview, print, sew</h2><p>Four pieces: front, back, sleeve and neckband.</p></div></div>
       <button id="preview" type="button">Preview stitching lines</button>
-      <figure id="preview-panel" hidden><img id="preview-image" alt="Full-scale stitching-line layout of the front, back, sleeve and neckband"><figcaption>Screen preview is not actual size. SVG contains stitching lines only, without cutting allowances.</figcaption></figure>
+      <figure id="preview-panel" hidden><div class="pattern-scroll" tabindex="0" aria-label="Scrollable pattern dimensions"><img id="preview-image" alt="Full-scale stitching-line layout of the front, back, sleeve and neckband"></div><figcaption>Scroll to inspect each framed piece. All dimensions are in cm along stitching lines (curves included). F = front, B = back, S = sleeve, N = neckband. Point IDs such as F-A/F-B identify the ends of each measurement. Thin dashed guides show secondary measurements. Screen preview is not actual size; SVG excludes cutting allowances.</figcaption></figure>
       <label class="check"><input id="reviewed" type="checkbox" required><span>I’ve reviewed every size and style selection, and I’m using cotton jersey.</span></label>
       <label for="format">Download format</label><select id="format"><option value="pdf">A4 tiled PDF · includes cutting allowances</option><option value="svg">Full-scale SVG · stitching lines only</option></select>
       <button id="download" class="primary" type="submit">Download pattern <span aria-hidden="true">↗</span></button>

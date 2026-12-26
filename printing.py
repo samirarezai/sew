@@ -5,6 +5,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import cm
 from shapely.geometry import Polygon, box
 from draft import generate
+from annotations import annotations, bounds
 
 
 def export_pdf(measurements, destination):
@@ -21,6 +22,9 @@ def export_pdf(measurements, destination):
         "Assemble each piece separately by row and column.",
         "Uses example sizing and estimated shapes. Check fit with a toile.",
         "Neckband length assumes 85% of neckline; test fabric recovery.",
+        "Dimensions in cm refer to stitching lines, including curved lengths.",
+        "Point prefixes: F = front, B = back, S = sleeve, N = neckband.",
+        "Thin guide lines show secondary dimensions; gray boxes frame pieces.",
     ]):
         canvas.drawString(40, 800-i*22, line)
     canvas.rect(40, 300, 10*cm, 10*cm)
@@ -42,7 +46,8 @@ def export_pdf(measurements, destination):
             cut = cut.intersection(box(0, -10000, 10000, 10000))
         if cut.geom_type != "Polygon" or not cut.is_valid:
             raise ValueError(f"{name} cutting outline needs review.")
-        left, top, right, bottom = cut.bounds
+        left, top, right, bottom = bounds(points)
+        prefix, corners, guides, labels = annotations(index, points)
         cols = ceil((right-left+2)/tile_width)
         rows = ceil((bottom-top+2)/tile_height)
         for row in range(rows):
@@ -69,6 +74,34 @@ def export_pdf(measurements, destination):
                     path.close()
                     canvas.drawPath(path)
                 canvas.setDash([])
+                canvas.setStrokeColorRGB(.65, .71, .68)
+                canvas.setLineWidth(.4)
+                frame_x, frame_y = mapped(left, bottom)
+                canvas.rect(frame_x, frame_y, (right-left)*cm, (bottom-top)*cm)
+                canvas.setStrokeColorRGB(.47, .60, .54)
+                canvas.setDash([2, 2])
+                for a, b in guides:
+                    canvas.line(*mapped(*a), *mapped(*b))
+                canvas.setDash([])
+                for position, angle, text, kind in labels:
+                    canvas.saveState()
+                    canvas.translate(*mapped(*position))
+                    canvas.rotate(-angle)
+                    canvas.setFont("Helvetica", .55*cm)
+                    text_width = canvas.stringWidth(text, "Helvetica", .55*cm)
+                    canvas.setFillColorRGB(1, 1, 1)
+                    canvas.rect(-text_width/2-1, .15*cm, text_width+2, .6*cm, stroke=0, fill=1)
+                    canvas.setFillColorRGB(.09, .25, .26)
+                    canvas.drawCentredString(0, .25*cm, text)
+                    canvas.restoreState()
+                for letter, position in corners.items():
+                    px, py = mapped(*position)
+                    canvas.setFillColorRGB(.64, .26, .20)
+                    canvas.circle(px, py, .10*cm, stroke=0, fill=1)
+                    canvas.setFont("Helvetica-Bold", .6*cm)
+                    canvas.drawString(px+.25*cm, py-.75*cm, f"{prefix}-{letter}")
+                canvas.setStrokeColorRGB(0, 0, 0)
+                canvas.setFillColorRGB(0, 0, 0)
                 gx = (minimum_x+maximum_x)/2
                 start = mapped(gx, minimum_y+2)
                 end = mapped(gx, maximum_y-2)

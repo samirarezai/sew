@@ -35,6 +35,15 @@ class WorkflowTests(unittest.TestCase):
                 self.assertEqual(response.status_code, 200, response.text)
                 svg = ElementTree.fromstring(response.content)
                 self.assertEqual(len(svg.findall('{http://www.w3.org/2000/svg}polygon')), 4)
+                ns = '{http://www.w3.org/2000/svg}'
+                self.assertEqual(len(svg.findall(f"{ns}rect[@class='piece-frame']")), 4)
+                dimensions = svg.findall(f"{ns}text[@class='edge-dimension']")
+                self.assertEqual(len(dimensions), 21)
+                point_labels = svg.findall(f"{ns}text[@class='point-label']")
+                self.assertEqual(len(point_labels), 31)
+                self.assertEqual(len({label.text for label in point_labels}), 31)
+                for label in dimensions:
+                    self.assertRegex(label.text, r'^[FBSN]-[A-Z]/[A-Z]: \d+\.\d{2} cm$')
                 for format in ['svg', 'pdf']:
                     response = self.client.post('/pattern?format=' + format, json={**body, 'reviewed':True, 'fabric':'cotton_jersey'})
                     self.assertEqual(response.status_code, 200, response.text[:200])

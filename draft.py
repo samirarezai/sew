@@ -1,6 +1,7 @@
 """Generate a full-scale stitching-line preview for the reference tee."""
 from math import dist
 from xml.etree import ElementTree as ET
+from annotations import annotations, bounds
 
 
 def cubic(a, b, c, d):
@@ -61,14 +62,38 @@ def generate(m, output):
         return pieces
     root = ET.Element('svg', xmlns='http://www.w3.org/2000/svg')
     x, page_height = 1, 0
-    for name, points in pieces:
-        left = min(p[0] for p in points)
-        ET.SubElement(root, 'polygon', points=' '.join(f'{x+a-left:.5f},{4+b:.5f}' for a,b in points),
+    for index, (name, points) in enumerate(pieces):
+        left, top, right, bottom = bounds(points)
+        width, height = right-left, bottom-top
+        dx, dy = x-left, 4-top
+        def point(p):
+            return f'{p[0]+dx:.5f},{p[1]+dy:.5f}'
+        ET.SubElement(root, 'rect', x=str(x), y='4', width=str(width), height=str(height),
+                      fill='none', stroke='#a5b6ae', **{'stroke-width': '.05', 'class': 'piece-frame'})
+        ET.SubElement(root, 'polygon', points=' '.join(point(p) for p in points),
                       fill='#edf6f3', stroke='#173f42', **{'stroke-width': '.08'})
-        label = ET.SubElement(root, 'text', x=str(x), y='2', **{'font-size':'1'})
-        label.text = name
-        x += max(max(p[0] for p in points)-left, len(name)*.6) + 2
-        page_height = max(page_height, max(p[1] for p in points)+5)
+        title = ET.SubElement(root, 'text', x=str(x), y='2', **{'font-size': '.8'})
+        title.text = name
+        prefix, corners, lines, labels = annotations(index, points)
+        for line in lines:
+            ET.SubElement(root, 'polyline', points=' '.join(point(p) for p in line),
+                          fill='none', stroke='#789889', **{'stroke-width': '.04', 'stroke-dasharray': '.3 .2'})
+        for (px, py), angle, text, kind in labels:
+            label = ET.SubElement(root, 'text', transform=f'translate({px+dx} {py+dy}) rotate({angle})',
+                                  y='-.25', **{'font-size': '.55', 'text-anchor': 'middle',
+                                  'font-family': 'sans-serif', 'fill': '#173f42' if kind == 'edge' else '#526e60',
+                                  'paint-order': 'stroke', 'stroke': '#fffef9', 'stroke-width': '.16',
+                                  'stroke-linejoin': 'round', 'class': kind+'-dimension'})
+            label.text = text
+        for letter, (px, py) in corners.items():
+            ET.SubElement(root, 'circle', cx=str(px+dx), cy=str(py+dy), r='.12', fill='#a34232')
+            label = ET.SubElement(root, 'text', x=str(px+dx+.25), y=str(py+dy+.75),
+                                  **{'font-size': '.6', 'font-family': 'sans-serif', 'font-weight': 'bold',
+                                     'fill': '#a34232', 'paint-order': 'stroke', 'stroke': '#fffef9',
+                                     'stroke-width': '.15', 'class': 'point-label'})
+            label.text = f'{prefix}-{letter}'
+        x += max(width, len(name)*.5) + 2
+        page_height = max(page_height, height+5)
     root.attrib.update(width=f'{x}cm', height=f'{page_height}cm', viewBox=f'0 0 {x} {page_height}')
     ET.ElementTree(root).write(output, encoding='utf-8', xml_declaration=True)
     underarm_delta = abs(dist(halves[0][-1], (-cuff, m.sleeve_length)) -

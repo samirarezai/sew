@@ -23,12 +23,19 @@ class Measurements(ShirtInput):
     sleeve_length: Cm
     flat_sleeve_opening: Cm
     finished_band_width: Cm
+    armhole_depth: Cm | None = None
+    shoulder_drop: Cm | None = None
+    flat_bicep: Cm | None = None
+    neck_width: Cm | None = None
+    front_neck_depth: Cm | None = None
+    back_neck_depth: Cm | None = None
+    neckband_length: Cm | None = None
 
 
 class ShirtStyle(ShirtInput):
     garment: Literal["t_shirt"]
-    neckline: Literal["crew"]
-    sleeve: Literal["short_set_in"]
+    neckline: Literal["crew", "scoop"]
+    sleeve: Literal["short_set_in", "three_quarter_set_in", "long_set_in"]
     fabric: Literal["cotton_jersey"]
 
 
@@ -44,10 +51,10 @@ def main():
         style = ShirtStyle.model_validate_json(args.style.read_bytes())
         if args.draft:
             from draft import generate
-            generate(m, args.draft)
+            generate(m, args.draft, style.neckline)
         if args.pdf:
             from printing import export_pdf
-            export_pdf(m, args.pdf)
+            export_pdf(m, args.pdf, style.neckline)
     except (OSError, ValueError) as error:
         parser.exit(1, f"{error}\n")
     ease = 2 * m.flat_chest - m.body_chest
@@ -56,3 +63,18 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+class SkirtMeasurements(ShirtInput):
+    unit: Literal["cm"]
+    waist: Cm
+    hip: Cm
+    skirt_length: Cm
+    flat_hem: Cm
+
+
+class DressMeasurements(Measurements):
+    hip: Cm
+    hip_depth: Cm
+    bodice_length: Cm | None = None
+    upper_tier_length: Cm | None = None

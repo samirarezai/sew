@@ -2,43 +2,89 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="Turn a written T-shirt description and your measurements into a printable sewing pattern. No API key needed.">
+  <meta name="description" content="Turn a written garment description and your measurements into a printable sewing pattern. No API key needed.">
   <title>Sew · From words to pattern</title><link rel="stylesheet" href="/static/style.css">
 </head>
 <body><main>
-  <header><nav><a href="/" class="brand">S E W <span>the pattern studio</span></a><span class="badge">No API key needed</span></nav>
-    <p class="eyebrow">A little planning. Something handmade.</p>
-    <h1>Your next tee<br>starts with a few words.</h1>
-    <p class="intro">Write a shirt script, review the measurements, and make a pattern for your next cotton jersey sample.</p>
-    <div class="steps"><span>01 Describe</span><span>02 Measure</span><span>03 Make</span></div>
+  <header><nav><a href="/" class="brand">S E W <span>the pattern studio</span></a><select id="language" dir="ltr" aria-label="Language / زبان"><option value="en" lang="en">English</option><option value="fa" lang="fa">فارسی</option></select><a href="#library" class="badge">My drafts <span id="count">0</span></a></nav>
+    <h1>Make your own pattern.</h1>
+    <p class="intro">Start with a cotton jersey skirt, dress or tee. Adjust the measurements, then print your pattern at home.</p>
   </header>
   <form id="form">
-    <section aria-labelledby="describe-title"><div class="section-heading"><span class="number">01</span><div><h2 id="describe-title">Start with a shirt script</h2><p>A plain-text description, with named measurements in centimeters.</p></div></div>
+    <section aria-labelledby="describe-title"><div class="section-heading"><span class="number">01</span><div><h2 id="describe-title">Choose a starting point</h2></div></div>
+      <div id="filters" role="group" aria-label="Filter designs"></div>
+      <div class="browse">
+        <input type="search" id="search" aria-label="Search designs" placeholder="Search designs, e.g. empire">
+        <select id="neck-filter" aria-label="Filter neckline"><option value="">All necklines</option><option value="crew">Crew</option><option value="scoop">Scoop</option><option value="boat">Boat</option><option value="ballet">Ballet</option><option value="v_neck">V-neck</option></select>
+        <select id="cut-filter" aria-label="Filter construction"><option value="">All cuts</option><option value="plain">One-piece dress</option><option value="gathered">Gathered dress</option><option value="tiered">Tiered dress</option></select>
+      </div>
+      <div class="pager"><span id="results" aria-live="polite"></span><button id="previous" type="button">Previous</button><button id="next" type="button">Next</button></div>
       <div id="examples" class="examples" aria-label="Example scripts"></div>
       <p class="caption">Examples use fictional measurements. Selecting one replaces the script only; apply it to update the form.</p>
       <label for="description">Your script</label>
-      <textarea id="description" rows="5" maxlength="2000" placeholder="A cotton jersey crew-neck T-shirt. Body chest 92 cm, chest width 50 cm, shirt length 64 cm…" aria-describedby="script-help"></textarea>
-      <p id="script-help" class="caption">This is a rule-based text parser. It reads the eight measurement names below. Include “cm” after each value. Fit words, colors and details do not alter the pattern.</p>
+      <textarea id="description" dir="auto" rows="5" maxlength="2000" placeholder="A cotton jersey crew-neck T-shirt. Body chest 92 cm, chest width 50 cm, shirt length 64 cm…" aria-describedby="script-help"></textarea>
+      <p id="script-help" class="caption">This is a rule-based text parser. It reads named measurements for your garment. Include “cm” after each value. Fit words, colors and details do not alter the pattern.</p>
       <div class="actions"><button id="describe" type="button">Apply script</button><span id="script-state" class="caption">Or enter measurements manually below.</span></div>
       <div id="interpretation" class="notice" hidden></div>
-      <details><summary>What can I make?</summary><p>Only crew-neck cotton jersey T-shirts with short set-in sleeves. Hoodies, collars, V-necks, raglan and long sleeves are outside this draft. Unspecified neckline and sleeves default to the supported style.</p><p>Your text is sent to this app’s parser, with no AI provider involved. Scripts are text, never executable code.</p></details>
+      <details><summary>What can I make?</summary><p>Gathered skirts with elastic waistbands, plus cotton jersey tees and T-shirt dresses with crew, scoop, boat, ballet or V-necks and short, three-quarter or long set-in sleeves. Scripts default to a crew neck and short sleeves. For gathers, include bodice length. Add upper tier length for two tiers. Hoodies, collars and raglan sleeves are unsupported.</p><p>Your text is sent to this app’s parser, with no AI provider involved. Scripts are text, never executable code.</p></details>
     </section>
-    <section aria-labelledby="sizes-title"><div class="section-heading"><span class="number">02</span><div><h2 id="sizes-title">Make it your size</h2><p>Measure a well-fitting tee flat, without stretching it. All values are in cm.</p></div></div>
-      <div class="style-grid"><label>Garment<select id="garment"><option value="t_shirt">T-shirt</option><option value="other">Other · unsupported</option><option value="unclear">Unclear</option></select></label><label>Neckline<select id="neckline"><option value="crew">Crew neck</option><option value="v_neck">V-neck · unsupported</option><option value="other">Other · unsupported</option><option value="unclear">Unclear</option></select></label><label>Sleeves<select id="sleeve"><option value="short_set_in">Short set-in</option><option value="other">Other · unsupported</option><option value="unclear">Unclear</option></select></label></div>
-      <div class="grid" id="sizes"></div>
+    <section aria-labelledby="sizes-title"><div class="section-heading"><span class="number">02</span><div><h2 id="sizes-title">Make it your size</h2><p>Measure a well-fitting garment flat, without stretching it. All values are in cm.</p></div></div>
+      <div class="style-grid"><label>Garment<select id="garment"><option value="t_shirt">T-shirt</option><option value="dress">Dress</option><option value="skirt">Gathered skirt</option><option value="other">Other · unsupported</option><option value="unclear">Unclear</option></select></label><label>Neckline<select id="neckline"><option value="crew">Crew neck</option><option value="scoop">Scoop neck</option><option value="v_neck">V-neck</option><option value="boat">Boat neck</option><option value="ballet">Ballet neck</option><option value="other">Other · unsupported</option><option value="unclear">Unclear</option></select></label><label>Sleeves<select id="sleeve"><option value="short_set_in">Short set-in</option><option value="three_quarter_set_in">Three-quarter set-in</option><option value="long_set_in">Long set-in</option><option value="other">Other · unsupported</option><option value="unclear">Unclear</option></select></label></div>
+      <div class="designer">
+        <div class="model-panel">
+          <label for="model">Preview model</label>
+          <select id="model" aria-describedby="model-note">
+            <option value="flat">Flat sketch</option>
+            <option value="women">Woman</option>
+            <option value="men">Man</option>
+          </select>
+          <div id="drawing"></div>
+          <small id="model-note">Changing the model keeps your measurements. The illustration does not predict fit.</small>
+        </div>
+        <div class="options">
+          <label hidden>Dress construction<select id="cut"><option value="plain">One-piece</option><option value="gathered">Gathered skirt</option><option value="tiered">Two gathered tiers</option></select></label>
+          <label>Sketch color<input type="color" id="color" value="#90b8ae"></label>
+          <label>Fabric print<select id="print"><option value="solid">Solid</option><option value="stripe">Stripes</option><option value="dot">Polka dots</option><option value="check">Gingham</option></select></label>
+          <label>My fabric swatch<span class="choose-file">Choose fabric image</span><input id="swatch" type="file" accept="image/png,image/jpeg,image/webp"></label>
+          <small>Local preview only. Choose a fabric print to clear the swatch.</small>
+          <button id="save-art" type="button">Save sketch SVG</button>
+        </div>
+      </div>
+      <p class="caption" id="style-tip">Selecting a sleeve fills example length and cuff measurements. Adjust them for fit.</p><div class="grid" id="sizes"></div>
+      <details id="fit-details">
+        <summary>Fine-tune the shoulder, sleeve and neckline</summary>
+        <p>Optional. Measure a finished garment along its stitching lines in cm. Leave blanks for estimates and check them in the preview.</p>
+        <div class="grid" id="fit-fields"></div>
+      </details>
       <div class="summary-bar"><span id="progress">0 of 8 measurements</span><span id="ease">Chest ease appears here</span></div>
-      <div class="actions"><button id="example" type="button">Fill blanks with everyday sizes</button><button id="clear-form" type="button" class="quiet">Clear form</button></div>
-      <p class="caption">Chest ease = twice the shirt chest width minus body chest. Examples and proportional drafting are starting points, not a fit guarantee.</p>
+      <div class="actions"><button id="example" type="button">Fill blanks with example sizes</button><button id="clear-form" type="button" class="quiet">Clear form</button></div>
+      <details><summary>Resize this design to my measurements</summary>
+        <p>Adjust widths using your chest and hip measurements. Check lengths, shoulders and sleeves separately.</p>
+        <div class="browse"><div class="measure-field"><label for="target-chest">Body chest (cm)</label><input type="number" id="target-chest" step="any"></div><div class="measure-field"><label for="target-hip">Hip (cm)</label><input type="number" id="target-hip" step="any"></div><div class="measure-field"><label for="target-waist">Waist (cm)</label><input type="number" id="target-waist" step="any"></div></div>
+        <div class="actions"><button type="button" id="resize">Resize pattern</button></div>
+      </details>
+      <p class="caption" id="fit-tip">Chest ease = twice the shirt chest width minus body chest. Examples and proportional drafting are starting points, not a fit guarantee.</p>
     </section>
-    <section aria-labelledby="make-title"><div class="section-heading"><span class="number">03</span><div><h2 id="make-title">Preview, print, sew</h2><p>Four pieces: front, back, sleeve and neckband.</p></div></div>
+    <section aria-labelledby="make-title"><div class="section-heading"><span class="number">03</span><div><h2 id="make-title">Preview, print, sew</h2><p id="pieces">Four pieces: front, back, sleeve and neckband.</p></div></div>
       <button id="preview" type="button">Preview stitching lines</button>
-      <figure id="preview-panel" hidden><div class="pattern-scroll" tabindex="0" aria-label="Scrollable pattern dimensions"><img id="preview-image" alt="Full-scale stitching-line layout of the front, back, sleeve and neckband"></div><figcaption>Scroll to inspect each framed piece. All dimensions are in cm along stitching lines (curves included). F = front, B = back, S = sleeve, N = neckband. Point IDs such as F-A/F-B identify the ends of each measurement. Thin dashed guides show secondary measurements. Screen preview is not actual size; SVG excludes cutting allowances.</figcaption></figure>
+      <figure id="preview-panel" hidden><div id="checks"></div><div class="zoom"><label for="zoom">Preview zoom</label><input type="range" id="zoom" min="100" max="800" step="25" value="100"><output id="scale" for="zoom">100%</output></div><div class="pattern-scroll" tabindex="0" aria-label="Scrollable pattern dimensions"><img id="preview-image" alt="Stitching-line layout of all pattern pieces"></div><figcaption>Scroll to inspect each framed piece. All dimensions are in cm along stitching lines (curves included). F = front, B = back, S = sleeve, N = neckband, P = skirt panel, W = waistband, U/L = gathered panels. Point IDs such as F-A/F-B identify the ends of each measurement. Thin dashed guides show secondary measurements. Screen preview is not actual size; SVG excludes cutting allowances.</figcaption></figure>
       <label class="check"><input id="reviewed" type="checkbox" required><span>I’ve reviewed every size and style selection, and I’m using cotton jersey.</span></label>
-      <label for="format">Download format</label><select id="format"><option value="pdf">A4 tiled PDF · includes cutting allowances</option><option value="svg">Full-scale SVG · stitching lines only</option></select>
+      <label for="format">Download format</label><select id="format" aria-describedby="format-help">
+        <option value="single">Normal PDF · all pieces on one page</option>
+        <option value="pdf">Tiled PDF · A4 pages for home printing</option>
+        <option value="plotter">Print-shop PDF · one sheet per piece</option>
+        <option value="svg">Full-scale SVG · stitching lines only</option>
+      </select>
+      <p id="format-help" class="caption" aria-live="polite"></p>
       <button id="download" class="primary" type="submit">Download pattern <span aria-hidden="true">↗</span></button>
-      <details open><summary>Before you cut your fabric</summary><ol><li>For PDF, print the calibration page at 100% / actual size. Measure both sides of the 10 cm square.</li><li>Trim to tile frames and tape each piece using its row and column labels.</li><li>PDF allowances: 1 cm seams, 2 cm hems, none at center folds. Add matching marks by hand.</li><li>Sew a sample first. Neckband length uses 85% of the neckline; test your fabric’s stretch and recovery.</li></ol></details>
+      <details open><summary>Before you cut your fabric</summary><ol><li id="scale-tip">Print at 100% / actual size. Measure both sides of the 10 cm square.</li><li id="tile-tip" hidden>Follow the tile map on page 2. Trim to tile frames and tape each piece using its row and column labels.</li><li id="allowance-tip">PDF allowances: 1 cm seams, 2 cm hems, none at center folds. Match single marks at the front, double marks at the back and the sleeve peak to the shoulder seam.</li><li>Sew a sample first. Test stretch and recovery. For skirts, fit 2.5 cm elastic at the waist and check that it passes over the hips.</li></ol></details>
     </section>
   </form>
+  <section id="library"><h2>My drafts</h2>
+    <p class="caption">Save your current script and measurements in this browser. Anyone using this browser profile can open them.</p>
+    <form id="save-form" class="actions"><label>Draft name<input id="draft-name" required maxlength="60" placeholder="My first tee"></label><button>Save draft</button></form>
+    <div id="saved"></div>
+  </section>
   <footer>Made for the first sample, and the next improvement. <a href="/docs">API documentation</a></footer>
   <p id="status" role="status" aria-live="polite"></p>
-</main><script src="/static/app.js" defer></script></body></html>
+</main><script src="/static/i18n.js" defer></script><script src="/static/measure-help.js" defer></script><script src="/static/models.js" defer></script><script src="/static/app.js" defer></script></body></html>

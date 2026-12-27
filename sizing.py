@@ -8,7 +8,7 @@ from shirt import Cm, Measurements, ShirtInput
 
 PartialMeasurements = create_model(
     'PartialMeasurements', __base__=ShirtInput,
-    **{name: (Cm | None, None) for name in Measurements.model_fields if name != 'unit'})
+    **{name: (Cm | None, None) for name, field in Measurements.model_fields.items() if name != 'unit' and field.is_required()})
 
 
 def suggest(partial):

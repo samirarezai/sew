@@ -11,13 +11,15 @@ from google.genai import types
 
 class Attributes(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    garment: Literal["t_shirt", "other", "unclear"]
-    neckline: Literal["crew", "v_neck", "other", "unclear"]
-    sleeve: Literal["short_set_in", "other", "unclear"]
+    garment: Literal["t_shirt", "dress", "skirt", "other", "unclear"]
+    neckline: Literal["crew", "scoop", "boat", "ballet", "v_neck", "none", "other", "unclear"]
+    sleeve: Literal["short_set_in", "three_quarter_set_in", "long_set_in", "none", "other", "unclear"]
 
     def supported(self):
-        return (self.garment, self.neckline, self.sleeve) == (
-            "t_shirt", "crew", "short_set_in")
+        if self.garment == "skirt":
+            return self.neckline == self.sleeve == "none"
+        return (self.garment in {"t_shirt", "dress"} and self.neckline in {"crew", "scoop", "boat", "ballet", "v_neck"}
+                and self.sleeve in {"short_set_in", "three_quarter_set_in", "long_set_in"})
 
 
 def prepare_image(data):

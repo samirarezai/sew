@@ -1,6 +1,122 @@
 [
-  {"id":"everyday","name":"Everyday tee","note":"Classic proportions · 8 cm chest ease","script":"A cotton jersey crew-neck T-shirt with short set-in sleeves. Body chest 92 cm, chest width 50 cm, hem width 50 cm, shirt length 64 cm, shoulder span 41 cm, sleeve length 19 cm, sleeve opening 16 cm, neckband width 1.5 cm."},
-  {"id":"relaxed","name":"Roomy weekend","note":"Wider body · 16 cm chest ease","script":"A relaxed cotton jersey crew-neck tee with short set-in sleeves. Body chest 100 cm, chest width 58 cm, hem width 58 cm, shirt length 70 cm, shoulder span 46 cm, sleeve length 23 cm, sleeve opening 19 cm, neckband width 2 cm."},
-  {"id":"cropped","name":"Short everyday tee","note":"Shorter body · 8 cm chest ease","script":"A cropped cotton jersey crew-neck T-shirt with short set-in sleeves. Body chest 88 cm, chest width 48 cm, hem width 48 cm, shirt length 48 cm, shoulder span 38 cm, sleeve length 17 cm, sleeve opening 15 cm, neckband width 1.5 cm."},
-  {"id":"longline","name":"Longline tee","note":"Longer body · 12 cm chest ease","script":"A longline cotton jersey crew-neck T-shirt with short set-in sleeves. Body chest 104 cm, chest width 58 cm, hem width 58 cm, shirt length 82 cm, shoulder span 46 cm, sleeve length 24 cm, sleeve opening 20 cm, neckband width 2 cm."}
+  {
+    "id": "everyday",
+    "name": "Everyday tee",
+    "note": "Classic proportions · 8 cm chest ease",
+    "script": "A cotton jersey crew-neck T-shirt with short set-in sleeves. Body chest 92 cm, chest width 50 cm, hem width 50 cm, shirt length 64 cm, shoulder span 41 cm, sleeve length 19 cm, sleeve opening 16 cm, neckband width 1.5 cm."
+  },
+  {
+    "id": "relaxed",
+    "name": "Roomy weekend",
+    "note": "Wider body · 16 cm chest ease",
+    "script": "A relaxed cotton jersey crew-neck tee with short set-in sleeves. Body chest 100 cm, chest width 58 cm, hem width 58 cm, shirt length 70 cm, shoulder span 46 cm, sleeve length 23 cm, sleeve opening 19 cm, neckband width 2 cm."
+  },
+  {
+    "id": "cropped",
+    "name": "Short everyday tee",
+    "note": "Shorter body · 8 cm chest ease",
+    "script": "A cropped cotton jersey crew-neck T-shirt with short set-in sleeves. Body chest 88 cm, chest width 48 cm, hem width 48 cm, shirt length 48 cm, shoulder span 38 cm, sleeve length 17 cm, sleeve opening 15 cm, neckband width 1.5 cm."
+  },
+  {
+    "id": "longline",
+    "name": "Longline tee",
+    "note": "Longer body · 12 cm chest ease",
+    "script": "A longline cotton jersey crew-neck T-shirt with short set-in sleeves. Body chest 104 cm, chest width 58 cm, hem width 58 cm, shirt length 82 cm, shoulder span 46 cm, sleeve length 24 cm, sleeve opening 20 cm, neckband width 2 cm."
+  },
+  {
+    "id": "swing",
+    "name": "Swing tee",
+    "note": "Scoop neck · 12 cm chest ease",
+    "script": "A cotton jersey scoop-neck T-shirt with short set-in sleeves. Body chest 96 cm, chest width 54 cm, hem width 66 cm, shirt length 67 cm, shoulder span 42 cm, sleeve length 18 cm, sleeve opening 17 cm, neckband width 1.2 cm."
+  },
+  {
+    "id": "boxy",
+    "name": "Boxy crop",
+    "note": "Crew neck · 20 cm chest ease",
+    "script": "A cotton jersey crew-neck T-shirt with short set-in sleeves. Body chest 108 cm, chest width 64 cm, hem width 64 cm, shirt length 55 cm, shoulder span 50 cm, sleeve length 26 cm, sleeve opening 21 cm, neckband width 2.5 cm."
+  },
+  {
+    "id": "slim",
+    "name": "Fitted scoop",
+    "note": "Scoop neck · 4 cm chest ease",
+    "script": "A cotton jersey scoop-neck T-shirt with short set-in sleeves. Body chest 84 cm, chest width 44 cm, hem width 46 cm, shirt length 58 cm, shoulder span 36 cm, sleeve length 14 cm, sleeve opening 13 cm, neckband width 1 cm."
+  },
+  {
+    "id": "studio",
+    "name": "Studio tee",
+    "note": "Crew neck · 12 cm chest ease",
+    "script": "A cotton jersey crew-neck T-shirt with three-quarter set-in sleeves. Body chest 112 cm, chest width 62 cm, hem width 63 cm, shirt length 72 cm, shoulder span 48 cm, sleeve length 44 cm, sleeve opening 14 cm, neckband width 1.8 cm."
+  },
+  {
+    "id": "coast",
+    "name": "Coastal scoop",
+    "note": "Scoop neck · 12 cm chest ease",
+    "script": "A cotton jersey scoop-neck T-shirt with three-quarter set-in sleeves. Body chest 94 cm, chest width 53 cm, hem width 57 cm, shirt length 65 cm, shoulder span 40 cm, sleeve length 41 cm, sleeve opening 13 cm, neckband width 1.3 cm."
+  },
+  {
+    "id": "layer",
+    "name": "Base layer",
+    "note": "Crew neck · 6 cm chest ease",
+    "script": "A cotton jersey crew-neck T-shirt with long set-in sleeves. Body chest 90 cm, chest width 48 cm, hem width 48 cm, shirt length 62 cm, shoulder span 39 cm, sleeve length 58 cm, sleeve opening 9 cm, neckband width 1.5 cm."
+  },
+  {
+    "id": "lounge",
+    "name": "Lounge tee",
+    "note": "Scoop neck · 20 cm chest ease",
+    "script": "A cotton jersey scoop-neck T-shirt with long set-in sleeves. Body chest 120 cm, chest width 70 cm, hem width 74 cm, shirt length 79 cm, shoulder span 52 cm, sleeve length 60 cm, sleeve opening 13 cm, neckband width 1.5 cm."
+  },
+  {
+    "id": "winter",
+    "name": "Winter longline",
+    "note": "Crew neck · 12 cm chest ease",
+    "script": "A cotton jersey crew-neck T-shirt with long set-in sleeves. Body chest 102 cm, chest width 57 cm, hem width 60 cm, shirt length 81 cm, shoulder span 45 cm, sleeve length 63 cm, sleeve opening 11 cm, neckband width 2 cm."
+  },
+  {
+    "id": "sunday-skirt",
+    "name": "Sunday skirt",
+    "note": "Elastic waist · 55 cm length",
+    "script": "A gathered cotton jersey skirt. Waist 72 cm, hip 96 cm, skirt length 55 cm, hem width 72 cm."
+  },
+  {
+    "id": "gathered-midi",
+    "name": "Gathered midi",
+    "note": "Elastic waist · 78 cm length",
+    "script": "A gathered cotton jersey skirt. Waist 82 cm, hip 106 cm, skirt length 78 cm, hem width 88 cm."
+  },
+  {
+    "id": "garden-maxi",
+    "name": "Garden maxi",
+    "note": "Elastic waist · 98 cm length",
+    "script": "A gathered cotton jersey skirt. Waist 92 cm, hip 118 cm, skirt length 98 cm, hem width 102 cm."
+  },
+  {
+    "id": "short-skirt",
+    "name": "Short skirt",
+    "note": "Elastic waist · 45 cm length",
+    "script": "A gathered cotton jersey skirt. Waist 68 cm, hip 90 cm, skirt length 45 cm, hem width 60 cm."
+  },
+  {
+    "id": "everyday-dress",
+    "name": "Everyday dress",
+    "note": "Crew neck · 95 cm length",
+    "script": "A cotton jersey crew-neck dress with short set-in sleeves. Body chest 92 cm, chest width 51 cm, hem width 66 cm, dress length 95 cm, shoulder span 41 cm, sleeve length 20 cm, sleeve opening 16 cm, neckband width 1.5 cm, hip 98 cm, hip depth 60 cm."
+  },
+  {
+    "id": "swing-dress",
+    "name": "Swing dress",
+    "note": "Scoop neck · 104 cm length",
+    "script": "A cotton jersey scoop-neck dress with short set-in sleeves. Body chest 100 cm, chest width 56 cm, hem width 84 cm, dress length 104 cm, shoulder span 44 cm, sleeve length 19 cm, sleeve opening 18 cm, neckband width 1.5 cm, hip 110 cm, hip depth 61 cm."
+  },
+  {
+    "id": "autumn-midi",
+    "name": "Autumn midi",
+    "note": "Crew neck · 116 cm length",
+    "script": "A cotton jersey crew-neck dress with three-quarter set-in sleeves. Body chest 112 cm, chest width 62 cm, hem width 78 cm, dress length 116 cm, shoulder span 48 cm, sleeve length 44 cm, sleeve opening 14 cm, neckband width 1.5 cm, hip 120 cm, hip depth 64 cm."
+  },
+  {
+    "id": "long-sleeve-dress",
+    "name": "Long sleeve dress",
+    "note": "Scoop neck · 99 cm length",
+    "script": "A cotton jersey scoop-neck dress with long set-in sleeves. Body chest 86 cm, chest width 47 cm, hem width 68 cm, dress length 99 cm, shoulder span 38 cm, sleeve length 58 cm, sleeve opening 10 cm, neckband width 1.5 cm, hip 94 cm, hip depth 58 cm."
+  }
 ]

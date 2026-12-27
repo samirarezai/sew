@@ -1,8 +1,18 @@
 # Sew · From words to pattern
 
-A working, credential-free T-shirt pattern studio. Write a plain-text shirt script, apply its measurements, review the form, preview the four pattern pieces, and download a tiled A4 PDF or full-scale SVG.
+A credential-free pattern studio with 36 dresses, 20 tees and four gathered skirts. Choose a design or write a script, review the sizes and download a single-page PDF, tiled A4 PDF, separate print-shop sheets or full-scale SVG.
 
-The supported garment is a **cotton jersey crew-neck T-shirt with short set-in sleeves**. The parser is deterministic: it reads explicit measurement names and style words, not arbitrary natural-language design instructions. No API key is needed for the web workflow. Scripts are never executed as code.
+Draft **cotton jersey T-shirts** with crew, scoop, boat, ballet or V-necks and short, three-quarter or long set-in sleeves. The parser is deterministic: it reads explicit measurement names and style words, not arbitrary natural-language design instructions. No API key is needed for the web workflow. Scripts are never executed as code.
+
+## English and فارسی
+
+The web studio starts in English. Select فارسی in the header for the right-to-left interface and Persian patterns. This browser remembers the choice. Both languages work in the script editor, including Persian digits and decimal separators.
+
+```text
+دامن چین‌دار. دور کمر ۷۲ سانتی‌متر، دور باسن ۹۶ سانتی‌متر، قد دامن ۵۵ سانتی‌متر، عرض پایین لباس ۷۲ سانتی‌متر.
+```
+
+The examples API includes Persian names, notes and scripts under `fa`. Add `lang=fa` to preview and pattern requests for Persian labels. Measurement keys and point identifiers are shared. The PDF renderer embeds DejaVu Sans for Persian (license in `static/DejaVu-LICENSE.txt`).
 
 ## Run locally
 
@@ -18,7 +28,7 @@ Open [the studio](http://127.0.0.1:8000). `api:app` remains compatible with earl
 
 ## Try a script
 
-Choose **Everyday tee**, **Roomy weekend**, **Short everyday tee**, or **Longline tee** in the page, then click **Apply script**. Each example supplies all eight fictional measurements. Selection changes the text only; applying a script overwrites the named measurements and preserves other entered values. Blank fields can also be filled with the everyday example.
+Search the 60 illustrated designs by name or filter by garment, sleeve, neckline or dress construction, select a card, then click **Apply script**. Each example supplies fictional measurements for its garment. Selection changes the text only; applying a script overwrites the named measurements and preserves other entered values. Blank fields can also be filled with the everyday example.
 
 ```text
 A cotton jersey crew-neck T-shirt with short set-in sleeves.
@@ -48,19 +58,49 @@ Measurements require explicit `cm` units; non-positive, over-300 cm, unitless na
 | `flat_sleeve_opening` / sleeve opening width | Across one flattened cuff. |
 | `finished_band_width` / finished neckband width | Attachment seam to folded neck edge. |
 
-Machine-style field names with underscores also work. See `examples/scripts.json` for all four complete scripts. Chest ease is `2 × flat_chest − body_chest`; body chest provides this comparison and does not directly set the draft width.
+Machine-style field names with underscores also work. The original 20 scripts live in `examples/scripts.json`. The eight dress cuts and four finishes in `collection.py` generate another 32 scripts. Eight tee presets in the same module include men’s and women’s model illustrations. Chest ease is `2 × flat_chest − body_chest`; body chest provides this comparison and does not directly set the draft width.
+
+## Skirts and dresses
+
+- **Gathered skirt** uses `waist`, `hip`, `skirt_length` (including the 3 cm waistband) and `flat_hem` before gathering. Try “Cotton jersey skirt. Waist 82 cm, hip 106 cm, skirt length 78 cm, hem width 88 cm.” Cut two matching panels on the fold and one waistband on the fold. Use 2.5 cm elastic. Twice the hem width must clear the waist and hip by at least 4 cm.
+- **T-shirt dress** uses the tee fields plus `hip` and `hip_depth` (high shoulder to fullest hip). “Dress length” fills `shirt_length`. The side seams run straight from underarm to hem. The draft checks for at least 4 cm of hip ease.
+
+For the API, use garment `skirt` with neckline and sleeve both `none`, or `dress` with a supported tee neckline and sleeve. The command-line interface remains tee-only.
+
+## Model previews
+
+Select **Men** or **Women** in the gallery for four tee presets in each collection. Apply a preset to load its example sizes and model. In **Make it your size**, switch **Preview model** between **Flat sketch**, **Man**, and **Woman** for any garment. The front and back illustrations use the selected fabric. The choice is saved in the draft and included in the sketch SVG. Changing only the model leaves measurements, pattern geometry, and review status unchanged. Model illustrations are not fit simulations.
+
+## Dress designer
+
+- Choose a dress and apply its script. Change the neckline or select a sleeve preset to fill editable sample sleeve dimensions. Use **Resize** to adjust widths, then check the shoulder, sleeve, length and ease values against a reference garment.
+- A plain dress flares from the underarm. Add `bodice_length` to draft a straight bodice and two gathered skirt panels. Add `upper_tier_length` for two tiers. The upper panel width is the geometric mean of flat chest and hem widths. Both joins have equal gathering ratios. Check the join height and waist clearance against your body before sewing.
+- The front and back sketches are illustrations. Color and fabric prints only affect the sketch. A fabric swatch is cropped locally to a 160 px square. Saved drafts and sketch SVGs include that tile. The pattern API receives dimensions and style only.
+- **Normal PDF** (`format=single`) is the default web download. All pieces share one large full-scale page. Choose **Tiled PDF** (`format=pdf`) for A4 home printing. This browser remembers the last format across drafts.
+- Select **Print-shop PDF** (`format=plotter`) for two A4 guide pages followed by one custom-size sheet per piece. Confirm the printer can handle each sheet and check its 10 cm line at 100%.
+
+## Fine-tune the shoulder, sleeve and neckline
+
+Measure a well-fitting tee or dress laid flat. Use the optional controls in step 2 or add the measurements to a script. Measure to the stitching lines, excluding seam allowances.
+
+- Measure shoulder drop and armhole depth vertically from the high shoulder beside the neckline to the shoulder tip and underarm level respectively. The estimates are 6.5% of shoulder span and 41% of flat chest width.
+- Measure upper sleeve width across the finished sleeve at underarm level, including ease. This is half the finished circumference. The solver adjusts cap height to match this width and both armholes. If that combination is impossible, review the suggested range and sleeve length.
+- Measure the full neck width between shoulder seams. Measure front and back neck depths down from the line connecting these points.
+- Use the unstretched loop length of a tested neckband for the same fabric. The default is 85% of the neckline. Verify stretch and recovery with a sample.
+
+Explicit values stay fixed during resizing. Applying a gallery preset clears them. The preview distinguishes entered, estimated and calculated dimensions. Export stops if checked stitching paths differ from their targets by more than 0.01 mm in the digital draft. The fashion illustration is approximate. Print at 100%, measure both sides of the calibration square and test the fit in similar fabric.
 
 ## Preview and downloads
 
 1. Apply the script and review every measurement and style selection. Any edit clears confirmation and removes the old preview.
-2. Preview the front, back, sleeve, and neckband stitching lines. Screen size is not print scale.
+2. Preview the stitching lines for the selected garment. Screen size is not print scale.
 3. Confirm your review and cotton jersey fabric, then download:
    - **A4 PDF:** cutting lines, stitching lines, 1 cm seam allowances, 2 cm body/sleeve hems, no allowance at center folds, grain arrows, and a calibration page.
    - **SVG:** full-scale stitching lines only. Add cutting allowances separately.
-4. Print the PDF at 100% / actual size and check both sides of its 10 cm square. Trim to the tile frames and tape matching rows/columns for each piece.
-5. Cut front/back once each on the fold, sleeve twice mirrored, and one neckband strip. Add matching marks by hand. Baste and fit a sample before cutting your final fabric.
+4. Print the PDF at 100% / actual size and check both sides of its 10 cm square. Use the numbered map on page 2 and the neighboring page numbers on each tile. Trim to the tile frames and tape matching rows/columns for each piece.
+5. For tees and dresses, cut front/back once each on the fold, sleeve twice mirrored, and one neckband strip. Transfer the single front and double back marks from the armhole and sleeve. Match the top mark to the shoulder seam. Baste and fit a sample before cutting your final fabric.
 
-The block estimates shoulder slope, neck shape, armholes and sleeve caps. The neckband starts at 85% of neckline length; test stretch and recovery. Sleeve underarm edges can differ slightly: check against a traced reference and true them before cutting. These drafts have not been physically fit-tested. The web page keeps form data only for the current page session. Refreshing discards it.
+The block estimates neck shape and sleeve caps. Shoulder drop and armhole depth default to estimates unless measured. The neckband starts at 85% of neckline length; test stretch and recovery. The cuff is centered between the underarm endpoints to match seam lengths. The PDF mirrors the final 2 cm of the side outline across the hem fold so the turned allowance follows tapered and flared edges. These drafts have not been physically fit-tested. Use **My drafts** to save named copies in this browser. Opening a draft resets the review checkbox and preview. Refreshing discards unsaved edits. Delete saved drafts on shared computers.
 
 ## Deploy to Vercel
 
@@ -80,12 +120,12 @@ Interactive API docs are at `/docs`.
 | Endpoint | Purpose |
 | --- | --- |
 | `GET /health` | Credential-free studio health check. |
-| `GET /examples` | Four complete example scripts. |
+| `GET /examples` | 60 scripts with parsed attributes and measurements. |
 | `POST /describe` | Parse `{ "description": "…" }` into style and measurements. |
 | `POST /preview` | SVG preview from measurements and attributes; no review confirmation needed. |
-| `POST /pattern?format=pdf` | Reviewed PDF export (`format=svg` is also supported). |
+| `POST /pattern?format=pdf` | Reviewed A4 tiles. Other formats are `single`, `plotter` and `svg`. |
 
-Pattern requests include `measurements` with `unit: "cm"`, `attributes` (`garment`, `neckline`, `sleeve`), `reviewed: true`, and `fabric: "cotton_jersey"`. Preview requests include just measurements and attributes. Supported attributes are `t_shirt`, `crew`, and `short_set_in`.
+Pattern requests include `measurements` with `unit: "cm"`, `attributes` (`garment`, `neckline`, `sleeve`), `reviewed: true`, and `fabric: "cotton_jersey"`. Preview requests include just measurements and attributes. Choose `t_shirt`, a neckline of `crew`, `scoop`, `boat`, `ballet` or `v_neck`, and sleeves of `short_set_in`, `three_quarter_set_in` or `long_set_in`. Scoop necks widen the opening, deepen the front curve and recalculate the band. All sleeves use the same cap construction. Set the length and opening explicitly for your chosen sleeve, and check elbow and wrist clearance on a sample.
 
 The earlier `/analyze` photo and `/measurements/suggest` endpoints remain for compatibility, but the studio does not call or expose them. They require server-side `GEMINI_API_KEY` and `GEMINI_MODEL` if you later enable those features. See `.env.example`. `.env` is not loaded automatically. Photo analysis sends images to Gemini; suggestions send entered dimensions. No provider is contacted by describe, preview or export.
 
@@ -105,4 +145,4 @@ The Flutter companion remains in `mobile/`; see [mobile setup](mobile/README.md)
 
 ### Pattern dimensions and point references
 
-Each piece has a rectangular frame, named boundary and construction points, and centimeter measurements on every stitching edge. Curved edges use sampled curve length, not endpoint distance. Prefixes identify front (`F`), back (`B`), sleeve (`S`), and neckband (`N`); for example `F-A/B` is the front neckline. Thin dashed construction guides show neck width, half shoulder, armhole depth, half chest, sleeve length, cap width/height, and the neckband fold. All values are derived from the existing draft geometry; they do not change the cut or add allowances to SVG. The same references appear in tiled PDFs. Scroll the preview to read labels at a larger size.
+Each piece has a rectangular frame, named boundary and construction points, and centimeter measurements on every stitching edge. Curved edges use sampled curve length, not endpoint distance. Prefixes identify front (`F`), back (`B`), sleeve (`S`), and neckband (`N`); for example `F-A/B` is the front neckline. Thin dashed construction guides show neck width, half shoulder, armhole depth, half chest, sleeve length, cap width/height, and the neckband fold. All values are derived from the existing draft geometry; they do not change the cut or add allowances to SVG. The same references appear in tiled PDFs. Zoom and scroll the preview to read labels at a larger size.

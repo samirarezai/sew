@@ -22,8 +22,11 @@ NAMES = {
     "Autumn midi":"پیراهن میدی پاییزی", "Long sleeve dress":"پیراهن آستین بلند",
 }
 CUTS = {"shift":"راسته", "trapeze":"کلوش ملایم", "column maxi":"ماکسی راسته", "empire":"کمر بالا",
-        "tea dress":"میدی چین‌دار", "drop waist":"کمر پایین", "prairie":"بلند دوطبقه", "two-tier mini":"کوتاه دوطبقه"}
-STYLES = {"Willow":"ویلو", "Marina":"مارینا", "Iris":"آیریس", "Clover":"کلوور"}
+        "tea dress":"میدی چین‌دار", "drop waist":"کمر پایین", "prairie":"بلند دوطبقه", "two-tier mini":"کوتاه دوطبقه",
+        "swing mini":"کوتاه فون", "flared maxi":"ماکسی فون", "gathered maxi":"ماکسی چین‌دار",
+        "ruffle midi":"میدی لبه چین‌دار"}
+STYLES = {"Hazel":"هیزل", "Willow":"ویلو", "Marina":"مارینا", "Iris":"آیریس", "Clover":"کلوور",
+          "Dahlia":"دالیا"}
 
 
 def local_example(item):

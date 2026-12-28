@@ -127,7 +127,7 @@ $('form').addEventListener('input', event => {
     source('sleeve_length',true);
     source('flat_sleeve_opening',true);
   }
-  if (event.target.id === 'reviewed' || event.target.id === 'format') return;
+  if (['reviewed','format','zoom'].includes(event.target.id)) return;
   if (event.target.id === 'cut') {
     const m = sizes();
     if (m.shirt_length && m.flat_chest && $('cut').value !== 'plain') {
@@ -362,9 +362,10 @@ async function loadExamples() {
       };
       $('filters').append(filter);
     }
-    const featured = ['willow-prairie','harbor-crew','fern-ballet-tee','iris-empire',
-                      'summit-long-sleeve','marina-shift','olive-long-sleeve','gathered-midi'];
-    const rank = item => featured.includes(item.id) ? featured.indexOf(item.id) : 8;
+    const featured = ['hazel-ruffle-midi','harbor-crew','fern-ballet-tee','iris-swing-mini',
+                      'summit-long-sleeve','willow-prairie','olive-long-sleeve','gathered-midi',
+                      'marina-flared-maxi','clover-gathered-maxi','iris-empire','marina-shift'];
+    const rank = item => featured.includes(item.id) ? featured.indexOf(item.id) : featured.length;
     examples.sort((a,b) => rank(a)-rank(b));
     for (const example of examples) {
       const copy = isFa() ? example.fa : example;

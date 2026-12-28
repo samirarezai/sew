@@ -2,6 +2,7 @@
 import os
 import json
 import unittest
+from collections import Counter
 from unittest.mock import patch
 from xml.etree import ElementTree
 
@@ -22,8 +23,23 @@ class WorkflowTests(unittest.TestCase):
         return {'measurements': {'unit': 'cm', **data['measurements']},
                 'attributes': data['attributes'], 'reviewed': True, 'fabric': 'cotton_jersey'}
 
+    def test_gallery_collections(self):
+        counts = Counter(item['attributes']['garment'] for item in self.examples)
+        self.assertEqual(counts, {'dress': 76, 't_shirt': 32, 'skirt': 12})
+        self.assertEqual(len({item['id'] for item in self.examples}), len(self.examples))
+        for key in ('name', 'script'):
+            self.assertEqual(len({item[key] for item in self.examples}), len(self.examples))
+            self.assertEqual(len({item['fa'][key] for item in self.examples}), len(self.examples))
+        for model in ('men', 'women'):
+            tees = [item['attributes'] for item in self.examples if item.get('model') == model]
+            self.assertEqual(len(tees), 10)
+            self.assertEqual({tee['garment'] for tee in tees}, {'t_shirt'})
+            self.assertEqual({tee['neckline'] for tee in tees}, {'crew', 'scoop', 'boat', 'ballet', 'v_neck'})
+            self.assertEqual({tee['sleeve'] for tee in tees},
+                             {'short_set_in', 'three_quarter_set_in', 'long_set_in'})
+
     def test_every_example_exports_without_credentials(self):
-        self.assertEqual(len(self.examples), 60)
+        patterns = {}
         for example in self.examples:
             with self.subTest(example=example['id']):
                 response = self.client.post('/describe', json={'description': example['script']})
@@ -38,8 +54,11 @@ class WorkflowTests(unittest.TestCase):
                 response = self.client.post('/preview', json=body)
                 self.assertEqual(response.status_code, 200, response.text)
                 svg = ElementTree.fromstring(response.content)
-                self.assertEqual(len(svg.findall('{http://www.w3.org/2000/svg}polygon')), 2 if skirt else 4 + extra)
                 ns = '{http://www.w3.org/2000/svg}'
+                outlines = tuple(piece.attrib['points'] for piece in svg.findall(f'{ns}polygon'))
+                self.assertEqual(len(outlines), 2 if skirt else 4 + extra)
+                self.assertTrue(outlines not in patterns, f"Duplicate pattern of {patterns.get(outlines)}")
+                patterns[outlines] = example['id']
                 self.assertEqual(len(svg.findall(f"{ns}rect[@class='piece-frame']")), 2 if skirt else 4 + extra)
                 dimensions = svg.findall(f"{ns}text[@class='edge-dimension']")
                 self.assertEqual(len(dimensions), 8 if skirt else 21 + 4*extra)

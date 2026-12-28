@@ -1,6 +1,6 @@
 # Sew · From words to pattern
 
-A credential-free pattern studio with 36 dresses, 20 tees and four gathered skirts. Choose a design or write a script, review the sizes and download a single-page PDF, tiled A4 PDF, separate print-shop sheets or full-scale SVG.
+A credential-free pattern studio with 64 dresses, 20 tees and four gathered skirts. Choose a design or write a script, review the sizes and download a single-page PDF, tiled A4 PDF, separate print-shop sheets or full-scale SVG.
 
 Draft **cotton jersey T-shirts** with crew, scoop, boat, ballet or V-necks and short, three-quarter or long set-in sleeves. The parser is deterministic: it reads explicit measurement names and style words, not arbitrary natural-language design instructions. No API key is needed for the web workflow. Scripts are never executed as code.
 
@@ -28,7 +28,7 @@ Open [the studio](http://127.0.0.1:8000). `api:app` remains compatible with earl
 
 ## Try a script
 
-Search the 60 illustrated designs by name or filter by garment, sleeve, neckline or dress construction, select a card, then click **Apply script**. Each example supplies fictional measurements for its garment. Selection changes the text only; applying a script overwrites the named measurements and preserves other entered values. Blank fields can also be filled with the everyday example.
+Search the 88 illustrated designs by name or filter by garment, sleeve, neckline or dress construction, select a card, then click **Apply script**. Each example supplies fictional measurements for its garment. Selection changes the text only; applying a script overwrites the named measurements and preserves other entered values. Blank fields can also be filled with the everyday example.
 
 ```text
 A cotton jersey crew-neck T-shirt with short set-in sleeves.
@@ -58,7 +58,7 @@ Measurements require explicit `cm` units; non-positive, over-300 cm, unitless na
 | `flat_sleeve_opening` / sleeve opening width | Across one flattened cuff. |
 | `finished_band_width` / finished neckband width | Attachment seam to folded neck edge. |
 
-Machine-style field names with underscores also work. The original 20 scripts live in `examples/scripts.json`. The eight dress cuts and four finishes in `collection.py` generate another 32 scripts. Eight tee presets in the same module include men’s and women’s model illustrations. Chest ease is `2 × flat_chest − body_chest`; body chest provides this comparison and does not directly set the draft width.
+Machine-style field names with underscores also work. The original 20 scripts live in `examples/scripts.json`. The 12 dress cuts and five finishes in `collection.py` generate another 60 scripts. Eight tee presets in the same module include men’s and women’s model illustrations. Chest ease is `2 × flat_chest − body_chest`; body chest provides this comparison and does not directly set the draft width.
 
 ## Skirts and dresses
 
@@ -120,7 +120,7 @@ Interactive API docs are at `/docs`.
 | Endpoint | Purpose |
 | --- | --- |
 | `GET /health` | Credential-free studio health check. |
-| `GET /examples` | 60 scripts with parsed attributes and measurements. |
+| `GET /examples` | 88 scripts with parsed attributes and measurements. |
 | `POST /describe` | Parse `{ "description": "…" }` into style and measurements. |
 | `POST /preview` | SVG preview from measurements and attributes; no review confirmation needed. |
 | `POST /pattern?format=pdf` | Reviewed A4 tiles. Other formats are `single`, `plotter` and `svg`. |

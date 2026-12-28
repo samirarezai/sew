@@ -11,7 +11,7 @@ from sizing import PartialMeasurements, suggest
 from google.genai import errors
 from pydantic import BaseModel, ValidationError, Field
 from description import describe
-from collection import dresses, model_tees
+from collection import dresses, model_tees, skirts
 from persian import local_example
 from starlette.concurrency import run_in_threadpool
 
@@ -30,6 +30,7 @@ def examples():
     items = json.loads((Path(__file__).parent / 'examples' / 'scripts.json').read_text())
     items.extend(dresses())
     items.extend(model_tees())
+    items.extend(skirts())
     for item in items:
         parsed = describe(item['script'])
         item.update(attributes=parsed['attributes'], measurements=parsed['measurements'])

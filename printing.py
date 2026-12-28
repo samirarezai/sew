@@ -8,7 +8,7 @@ from reportlab.lib.units import cm
 from shapely.geometry import Polygon, box
 from shapely.affinity import scale
 from draft import generate, dress_hip, tier_width
-from annotations import annotations, bounds, match_marks
+from annotations import annotations, bounds, match_marks, piece_role
 from shirt import SkirtMeasurements, DressMeasurements
 
 CUT = ["Cut 1 on fold", "Cut 1 on fold", "Cut 2 mirrored", "Cut 1 strip",
@@ -28,7 +28,34 @@ def grid(points):
     return ceil((right-left+2)/TW), ceil((bottom-top+2)/TH)
 
 
-def guide(canvas, m, title, pieces, offset, total, plotter):
+def gather_note(m, fa):
+    width = tier_width(m)
+    return (f"عرض هر تکهٔ پایین را از {m.flat_hem:g} به {width:.2f} سانتی‌متر چین دهید. پهلوها را جفت کنید و با جای درز ۱ سانتی‌متر بدوزید."
+            if fa else f"Gather each lower panel from {m.flat_hem:g} to {width:.2f} cm. Match side seams and join with a 1 cm allowance.")
+
+
+def skirt_assembly(m, fa):
+    width = tier_width(m)
+    if m.upper_tier_length is not None:
+        upper, lower = m.upper_tier_length, m.skirt_length - 3 - m.upper_tier_length
+        yield (f"ابعاد تکه‌های بازشده روی خط دوخت به سانتی‌متر، بالا {width:.2f} × {upper:g} و پایین {m.flat_hem:g} × {lower:g} است."
+               if fa else f"Unfold each panel. Check stitching dimensions of {width:.2f} x {upper:g} cm above and {m.flat_hem:g} x {lower:g} cm below.")
+        yield "Join the side seams of each tier separately. Mark quarters along the joining edges."
+        yield gather_note(m, fa)
+        yield "Join the short ends of the waistband, leaving an opening for the elastic on the inside."
+    else:
+        yield (f"تکه را باز کنید. عرض آن روی خط دوخت {m.flat_hem:g} و قد آن تا خط تا {m.skirt_length-3:g} سانتی‌متر است."
+               if fa else f"Unfold each panel. It should measure {m.flat_hem:g} cm across the seam line and {m.skirt_length-3:g} cm from seam to hem fold.")
+        yield "Join front to back at both sides. Join the short waistband ends, leaving an opening on the inside."
+    yield (f"طول کمری بین دو درز {2*width:.2f} و عرض آن ۶ سانتی‌متر است."
+           if fa else f"Check for {2*width:.2f} cm around the waistband and 6 cm between long seam lines.")
+    yield "Fold the band to 3 cm finished height. Mark quarters on band and skirt, match them and sew."
+    yield "Thread elastic without twisting. Pin and try on before securing the overlap and closing the opening."
+    yield (f"لبه را ۲ سانتی‌متر تو بگذارید. قد نهایی از بالای کمری باید {m.skirt_length:g} سانتی‌متر باشد."
+           if fa else f"Turn up the 2 cm hem. Check the finished length of {m.skirt_length:g} cm from the top of the band.")
+
+
+def guide(canvas, m, title, pieces, skirt, total, plotter):
     fa = isinstance(canvas, PersianCanvas)
     def text(x, y, value, size=10, bold=False):
         canvas.setFont("Helvetica-Bold" if bold else "Helvetica", size)
@@ -56,11 +83,14 @@ def guide(canvas, m, title, pieces, offset, total, plotter):
         text(368, y, FA_FIELDS[key] if fa else FIELDS[key])
         text(501, y, f"{value:g}", 10, True)
     text(42, 361, "Fit and cutting checks", 15, True)
-    if offset:
-        checks = [f"Ungathered circumference {2*m.flat_hem:g} cm. Hip ease {2*m.flat_hem-m.hip:g} cm.",
+    if skirt:
+        circumference = 2*tier_width(m)
+        checks = [f"Upper circumference before elastic {circumference:.2f} cm. Hip ease {circumference-m.hip:.2f} cm.",
                   "Use 2.5 cm elastic. Fit it to your waist, check it stretches over your hips, then allow 2 cm overlap.",
                   "Join panel sides. Sew the band ends together, leaving an opening for elastic.",
                   "Fold the band lengthwise, attach to the skirt, thread elastic, overlap and secure. Close the opening."]
+        if m.upper_tier_length is not None:
+            checks.insert(3, gather_note(m, fa))
     else:
         sleeve = pieces[2][1]
         front = dist(sleeve[0], sleeve[-1])
@@ -78,8 +108,8 @@ def guide(canvas, m, title, pieces, offset, total, plotter):
                 if m.upper_tier_length:
                     checks.append(f"Gather each lower panel from {m.flat_hem:g} to {width:.1f} cm. Use 1 cm joins. Hem the bottom tier only.")
             checks.insert(1, f"Available hip fabric {dress_hip(m):.1f} cm at {m.hip_depth:g} cm from shoulder. Hip ease {dress_hip(m)-m.hip:+.1f} cm.")
-    if fa and offset:
-        checks[0] = f"دور دامن پیش از چین دادن {2*m.flat_hem:g} سانتی‌متر و آزادی باسن {2*m.flat_hem-m.hip:g} سانتی‌متر است."
+    if fa and skirt:
+        checks[0] = f"دور بالای دامن پیش از رد کردن کش {circumference:.2f} سانتی‌متر و آزادی باسن {circumference-m.hip:.2f} سانتی‌متر است."
     elif fa:
         checks = [f"دور سینهٔ لباس {2*m.flat_chest:g} و آزادی سینه {2*m.flat_chest-m.body_chest:+g} سانتی‌متر است.",
                   f"طول نوار یقه {band:.2f} سانتی‌متر ({fa_source}). کشسانی پارچه را بررسی کنید.",
@@ -115,14 +145,14 @@ def guide(canvas, m, title, pieces, offset, total, plotter):
     text(42, 747, "Check each printed 10 cm bar. Reduced diagrams show the stitching outlines." if plotter else "Assemble each piece separately. The diagrams are reduced. Check widths and heights before cutting.")
     page = 3
     for i, (name, points) in enumerate(pieces):
-        index = i+offset
+        index, panel = piece_role(i, len(pieces), skirt)
         cols, rows = grid(points)
         if plotter:
             cols = rows = 1
-        compact = len(pieces) > 4
+        compact = len(pieces) > 4 or (skirt and len(pieces) == 3)
         x, y = 42+(i%2)*265, 704-(i//2)*(218 if compact else 324)
         text(x, y, name.split(' - ')[0], 15, True)
-        cut = CUT[4] if i >= 4 else CUT[index]
+        cut = CUT[4] if panel else CUT[index]
         pages = f"p. {page}" if plotter else f"pp. {page}-{page+cols*rows-1}"
         if fa:
             pages = f"صفحهٔ {page}" if plotter else f"صفحات {page} تا {page+cols*rows-1}"
@@ -149,19 +179,14 @@ def guide(canvas, m, title, pieces, offset, total, plotter):
             (path.lineTo if j else path.moveTo)(x+(a-left+5)*scale, origin-(b-top+6)*scale)
         path.close()
         canvas.drawPath(path)
-    if offset:
-        text(42, 369, "Skirt assembly checks", 15, True)
-        for i, line in enumerate([
-            f"تکه را باز کنید. عرض آن روی خط دوخت {m.flat_hem:g} و قد آن تا خط تا {m.skirt_length-3:g} سانتی‌متر است." if fa else f"Unfold each panel. It should measure {m.flat_hem:g} cm across the seam line and {m.skirt_length-3:g} cm from seam to hem fold.",
-            f"کمری را باز کنید. طول آن بین دو درز {2*m.flat_hem:g} و عرض آن ۶ سانتی‌متر است." if fa else f"Unfold the waistband. Check for {2*m.flat_hem:g} cm between end seams and 6 cm between long seam lines.",
-            "Join front to back at both sides. Join the short waistband ends, leaving an opening on the inside.",
-            "Fold the band to 3 cm finished height. Mark quarters on band and skirt, match them and sew.",
-            "Thread elastic without twisting. Pin and try on before securing the overlap and closing the opening.",
-            f"لبه را ۲ سانتی‌متر تو بگذارید. قد نهایی از بالای کمری باید {m.skirt_length:g} سانتی‌متر باشد." if fa else f"Turn up the 2 cm hem. Check the finished length of {m.skirt_length:g} cm from the top of the band."
-        ]):
-            canvas.rect(43, 334-30*i, 8, 8)
-            text(61, 334-30*i, line)
-    text(42, 56, "Keep the grain straight. Cut mirrored sleeves as a pair." if plotter and not offset else "Use 1 cm joins and a 2 cm lower hem." if plotter else "Frame numbers match the upper-right page numbers on the tiles. Keep all tiles facing upright.")
+    if skirt:
+        heading, spacing = (264, 22) if m.upper_tier_length is not None else (369, 30)
+        text(42, heading, "Skirt assembly checks", 15, True)
+        for i, line in enumerate(skirt_assembly(m, fa)):
+            y = heading - 28 - spacing*i
+            canvas.rect(43, y, 8, 8)
+            text(61, y, line)
+    text(42, 56, "Keep the grain straight. Cut mirrored sleeves as a pair." if plotter and not skirt else "Use 1 cm joins and a 2 cm lower hem." if plotter else "Frame numbers match the upper-right page numbers on the tiles. Keep all tiles facing upright.")
     canvas.showPage()
 
 
@@ -210,6 +235,8 @@ def sheet_header(canvas, title, measurements, width, height):
     if not isinstance(measurements, SkirtMeasurements):
         canvas.drawString(0, .8*cm, "آستین: تک‌علامت جلو، دو علامت پشت و علامت تاج روی درز سرشانه قرار می‌گیرد." if fa else
                           "Sleeve marks: single at front, double at back. Match the cap apex to the shoulder seam.")
+    elif measurements.upper_tier_length is not None:
+        canvas.drawString(0, .8*cm, gather_note(measurements, fa))
     canvas.setLineWidth(.5)
     canvas.rect((width-13)*cm, 0, 10*cm, 10*cm)
     canvas.drawCentredString((width-8)*cm, 5*cm, "10 x 10 cm")
@@ -238,16 +265,21 @@ def export_pdf(measurements, destination, neckline_style="crew", plotter=False, 
     destination.parent.mkdir(parents=True, exist_ok=True)
     fa = lang == "fa"
     canvas = (PersianCanvas if fa else Canvas)(str(destination), pagesize=A4)
-    offset = 4 if isinstance(measurements, SkirtMeasurements) else 0
+    skirt = isinstance(measurements, SkirtMeasurements)
     garment = "T-shirt dress" if isinstance(measurements, DressMeasurements) else "T-shirt"
     joined = len(pieces) > 4
     if joined:
         garment = "tiered dress" if len(pieces) == 6 else "gathered dress"
     neck = "V" if neckline_style == "v_neck" else neckline_style.title()
-    title = "Gathered skirt" if offset else f"{neck}-neck {garment}"
-    if fa:
+    if skirt:
+        title = "Tiered skirt" if measurements.upper_tier_length is not None else "Gathered skirt"
+        if fa:
+            title = "دامن طبقه‌ای" if measurements.upper_tier_length is not None else "دامن چین‌دار"
+    elif fa:
         garment = {"T-shirt":"تی‌شرت", "T-shirt dress":"پیراهن", "tiered dress":"پیراهن طبقه‌ای", "gathered dress":"پیراهن چین‌دار"}[garment]
-        title = "دامن چین‌دار" if offset else f"{garment} {NECKS[neckline_style]}"
+        title = f"{garment} {NECKS[neckline_style]}"
+    else:
+        title = f"{neck}-neck {garment}"
     canvas.setTitle(title + " | Sew")
     total = 2 + sum(cols*rows for cols, rows in map(grid, (p for _, p in pieces)))
     if plotter:
@@ -256,24 +288,28 @@ def export_pdf(measurements, destination, neckline_style="crew", plotter=False, 
         width, height, boxes = sheet_layout(pieces)
         sheet_header(canvas, title, measurements, width, height)
     else:
-        guide(canvas, measurements, title, pieces, offset, total, plotter)
+        guide(canvas, measurements, title, pieces, skirt, total, plotter)
     tile_width, tile_height = TW, TH
-    for index, (name, points) in enumerate(pieces, offset):
+    for i, (name, points) in enumerate(pieces):
+        index, panel = piece_role(i, len(pieces), skirt)
+        waistband = skirt and not panel and index == 5
         if fa:
             name = piece_name(name)
         seam = Polygon(points)
         if not seam.is_valid:
             raise ValueError(f"{name} has an invalid outline.")
         minimum_x, minimum_y, maximum_x, maximum_y = seam.bounds
-        panel = joined and index >= 4
-        hemmed = index == 2 or (not joined and index in (0, 1, 4)) or (panel and index == len(pieces)-1)
+        if skirt:
+            hemmed = i == len(pieces)-2  # Only the final panel before the waistband.
+        else:
+            hemmed = index == 2 or (not joined and index in (0, 1)) or (panel and i == len(pieces)-1)
         cut = cutting_outline(seam, index in (0, 1, 4, 5), hemmed)
         left, top, right, bottom = bounds(points)
         prefix, corners, guides, labels = annotations(index, points, panel_piece=panel)
         cols, rows = grid(points)
         if single:
             cols = rows = 1
-            x, y, w, h = boxes[index-offset]
+            x, y, w, h = boxes[i]
             tile_width, tile_height = w-2, h-4
         elif plotter:
             cols = rows = 1
@@ -292,7 +328,7 @@ def export_pdf(measurements, destination, neckline_style="crew", plotter=False, 
                     canvas.drawString(0, (tile_height+.25)*cm, CUT[4] if panel else CUT[index])
                 else:
                     canvas.setFont("Helvetica", 9)
-                    tile = f"{name} | ردیف {row+1} از {rows}، ستون {col+1} از {cols}" if fa else f"{name.split(' - ')[0] if offset else name} | row {row+1}/{rows}, column {col+1}/{cols}"
+                    tile = f"{name} | ردیف {row+1} از {rows}، ستون {col+1} از {cols}" if fa else f"{name.split(' - ')[0] if skirt else name} | row {row+1}/{rows}, column {col+1}/{cols}"
                     canvas.drawString(40, heading, name if plotter else tile)
                     canvas.drawString(40, heading-15, CUT[4] if panel else CUT[index])
                     if plotter:
@@ -366,13 +402,13 @@ def export_pdf(measurements, destination, neckline_style="crew", plotter=False, 
                 canvas.setFillColorRGB(0, 0, 0)
                 if index in (0, 1, 4, 5):
                     canvas.saveState()
-                    canvas.translate(*mapped(2.6 if index == 5 and offset else 1.2, (minimum_y+maximum_y)/2))
+                    canvas.translate(*mapped(2.6 if waistband else 1.2, (minimum_y+maximum_y)/2))
                     canvas.rotate(90)
                     canvas.setFont("Helvetica-Bold", 9)
                     canvas.drawCentredString(0, 0, "ON FOLD")
                     canvas.restoreState()
                 gx = (minimum_x+maximum_x)/2
-                if index == 3 or (offset and index == 5):
+                if index == 3 or waistband:
                     # Leave the center fold dimension unobstructed on narrow bands.
                     gx = maximum_x * .25
                     canvas.setFont("Helvetica", 8)

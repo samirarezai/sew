@@ -33,6 +33,9 @@ const garmentFields = {
   skirt: ['waist', 'hip', 'skirt_length', 'flat_hem']
 };
 const activeNames = () => {
+  if ($('garment').value === 'skirt' && $('skirt-cut').value === 'tiered') {
+    return [...garmentFields.skirt, 'upper_tier_length'];
+  }
   if ($('garment').value === 'dress' && $('cut').value !== 'plain') {
     return [...garmentFields.dress, 'bodice_length', ...($('cut').value === 'tiered' ? ['upper_tier_length'] : [])];
   }
@@ -44,9 +47,10 @@ const everyday = {body_chest:92,flat_chest:50,flat_hem:50,shirt_length:64,should
 const exampleSizes = {
   t_shirt: everyday,
   dress: {...everyday, shirt_length:95, flat_hem:66, hip:98, hip_depth:60, bodice_length:42, upper_tier_length:27},
-  skirt: {waist:72, hip:96, skirt_length:55, flat_hem:72}
+  skirt: {waist:72, hip:96, skirt_length:55, flat_hem:72, upper_tier_length:30}
 };
-let swatch = '';
+const skirtClearance = (waist, hip) => (Math.max(waist, hip)+4)/2;
+let swatch = '', customFabric = false;
 let revision = 0, appliedScript = '', selectedScript = '', previewURL = null;
 for (const [name, [title, hint]] of Object.entries(fields)) {
   const label = document.createElement('div');
@@ -75,8 +79,11 @@ function changed() {
 }
 function renderMeasurements() {
   const skirt = $('garment').value === 'skirt';
+  const tieredSkirt = skirt && $('skirt-cut').value === 'tiered';
   const dress = $('garment').value === 'dress';
   $('cut').parentElement.hidden = !dress;
+  $('skirt-cut').parentElement.hidden = !skirt;
+  $('hint-upper_tier_length').textContent = t(skirt ? 'From the bottom of the waistband to the tier seam.' : fields.upper_tier_length[1]);
   $('target-chest').parentElement.hidden = skirt;
   $('target-hip').parentElement.hidden = !dress && !skirt;
   $('target-waist').parentElement.hidden = !skirt;
@@ -94,17 +101,28 @@ function renderMeasurements() {
   $('style-tip').textContent = skirt ? t('Measure the hem flat before gathering. The 3 cm waistband holds 2.5 cm elastic.') : t('Choosing a sleeve fills an example length and cuff width. Adjust both to fit.');
   $('fit-tip').textContent = skirt ? t('Twice the flat hem width must exceed waist and hip by at least 4 cm. Check that the elastic stretches over your hips.') : t('Chest ease = twice the flat chest width minus body chest. Check the fit with a sample.');
   $('pieces').textContent = skirt ? t('Two pieces. Cut two panels on the fold and one waistband on the fold.') : t('Four pieces. Front, back, sleeve and neckband.');
+  if (tieredSkirt) {
+    $('pieces').textContent = t('Three pieces. Cut each tier twice on the fold and the waistband once on the fold.');
+    $('fit-tip').textContent = t('Leave at least 5 cm for each tier below the 3 cm waistband. The lower tier must be at least 10% wider than the upper tier.');
+  }
   if (dress && $('cut').value !== 'plain') {
     $('pieces').textContent = $('cut').value === 'tiered' ? t('Six pieces. Bodice front and back, sleeve, neckband and two skirt tiers.') : t('Five pieces. Bodice front and back, sleeve, neckband and gathered skirt.');
   }
   const values = sizes();
   drawDesign(values);
   $('progress').textContent = isFa() ? digits(`${Object.keys(values).length} از ${visible.length} اندازه`) : `${Object.keys(values).length} of ${visible.length} measurements`;
-  $('ease').textContent = skirt
-    ? (values.flat_hem && values.hip ? isFa() ? digits(`آزادی باسن پیش از چین دادن: ${(2*values.flat_hem-values.hip).toFixed(1)} سانتی‌متر`) : `Hip ease before gathering: ${(2*values.flat_hem-values.hip).toFixed(1)} cm` : t('Hip ease appears here'))
-    : values.flat_chest && values.body_chest
-    ? isFa() ? digits(`آزادی سینه: ${(values.flat_chest*2-values.body_chest).toFixed(1)} سانتی‌متر`) : `Chest ease: ${(values.flat_chest * 2 - values.body_chest).toFixed(1)} cm`
-    : t('Chest ease appears here');
+  if (skirt) {
+    const width = tieredSkirt ? Math.sqrt(skirtClearance(values.waist, values.hip)*values.flat_hem) : values.flat_hem;
+    const ease = (2*width - values.hip).toFixed(1);
+    $('ease').textContent = width && values.hip
+      ? isFa() ? digits(`آزادی باسن پیش از چین دادن: ${ease} سانتی‌متر`) : `Hip ease before gathering: ${ease} cm`
+      : t('Hip ease appears here');
+  } else {
+    const ease = (values.flat_chest*2-values.body_chest).toFixed(1);
+    $('ease').textContent = values.flat_chest && values.body_chest
+      ? isFa() ? digits(`آزادی سینه: ${ease} سانتی‌متر`) : `Chest ease: ${ease} cm`
+      : t('Chest ease appears here');
+  }
   $('script-state').textContent = $('description').value.trim() !== appliedScript
     ? t('Script changed — apply it before preview or download.')
     : appliedScript ? t('Script applied. Review the measurements below.') : t('Or enter measurements manually below.');
@@ -116,8 +134,9 @@ function source(key, example = false) {
   label.querySelector('.source').textContent = t('Fictional example — replace for your fit');
 }
 $('form').addEventListener('input', event => {
-  if (['search','neck-filter','cut-filter','target-chest','target-hip','target-waist'].includes(event.target.id)) return;
+  if (event.target.closest('#gallery-tools') || event.target.id.startsWith('target-')) return;
   if (event.target.id === 'swatch') return;
+  if (['color','print'].includes(event.target.id)) customFabric = true;
   if (event.target.id === 'print') clearSwatch();
   if (['color','print','model'].includes(event.target.id)) return drawDesign(sizes());
   if (event.target.id === 'sleeve' && sleeves.has(event.target.value)) {
@@ -128,6 +147,13 @@ $('form').addEventListener('input', event => {
     source('flat_sleeve_opening',true);
   }
   if (['reviewed','format','zoom'].includes(event.target.id)) return;
+  if (event.target.id === 'skirt-cut' && event.target.value === 'tiered') {
+    const m = sizes();
+    if (m.skirt_length >= 13 && !m.upper_tier_length) {
+      $('upper_tier_length').value = Math.floor((m.skirt_length-3)/2);
+      source('upper_tier_length', true);
+    }
+  }
   if (event.target.id === 'cut') {
     const m = sizes();
     if (m.shirt_length && m.flat_chest && $('cut').value !== 'plain') {
@@ -137,7 +163,7 @@ $('form').addEventListener('input', event => {
     }
   }
   if (event.target.id === 'garment') {
-    for (const key of ['flat_hem','shirt_length']) {
+    for (const key of ['flat_hem','shirt_length','upper_tier_length']) {
       $(key).value = '';
       source(key);
     }
@@ -147,7 +173,7 @@ $('form').addEventListener('input', event => {
   if (event.target.id === 'description') {
     if (!event.target.value.trim()) appliedScript = '';
     $('interpretation').hidden = true;
-    document.querySelectorAll('#examples button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.script === event.target.value)));
+    gallery.updateSelection();
   }
   changed();
 });
@@ -172,7 +198,7 @@ async function busy(message, action) {
   finally {
     document.querySelectorAll('button').forEach(button => button.disabled = false);
     $('language').disabled = false;
-    showPage();
+    gallery.updatePager();
     $('form').removeAttribute('aria-busy');
   }
 }
@@ -198,7 +224,7 @@ $('describe').onclick = () => busy(t('Reading your script…'), async () => {
   const data = await (await request('/describe', post({description:script}))).json();
   if (version !== revision) throw new Error(t('The form changed. Apply the script again.'));
   if (data.attributes.garment !== $('garment').value) {
-    for (const key of ['shirt_length','flat_hem']) {
+    for (const key of ['shirt_length','flat_hem','upper_tier_length']) {
       $(key).value = '';
       source(key);
     }
@@ -206,11 +232,19 @@ $('describe').onclick = () => busy(t('Reading your script…'), async () => {
   for (const [key, value] of Object.entries(data.attributes)) {
     if (value !== 'none') $(key).value = value;
   }
-  const selected = catalog.find(item => item.script === script || item.fa.script === script);
-  if (selected) for (const key of fitNames) $(key).value = '';
+  const selected = gallery.find(script);
+  if (selected) {
+    for (const key of fitNames) $(key).value = '';
+    const [model, color, print] = selected.look;
+    $('model').value = gallery.flat ? 'flat' : model;
+    if (!customFabric) {
+      $('color').value = color;
+      $('print').value = print;
+    }
+  }
   if (fitNames.some(key=>data.measurements[key])) $('fit-details').open = true;
-  if (selected?.model) $('model').value = selected.model;
-  $('cut').value = construction(data.measurements);
+  $('cut').value = data.attributes.garment === 'dress' ? construction(data.measurements) : 'plain';
+  $('skirt-cut').value = data.attributes.garment === 'skirt' && data.measurements.upper_tier_length ? 'tiered' : 'single';
   for (const [key, value] of Object.entries(data.measurements)) {
     $(key).value = value;
     source(key, script === selectedScript.trim());
@@ -236,10 +270,10 @@ $('clear-form').onclick = () => {
   $('form').reset();
   $('format').value = format;
   clearSwatch();
-  filterGallery('all');
+  customFabric = false;
+  gallery.reset();
   appliedScript = selectedScript = '';
   names.forEach(key => source(key));
-  document.querySelectorAll('#examples button').forEach(button => button.setAttribute('aria-pressed', 'false'));
   $('interpretation').hidden = true;
   changed();
   $('status').textContent = t('Form cleared.');
@@ -255,9 +289,14 @@ function showChecks(report, measurements) {
     'Checks cover digital stitching lines. Verify printer scale and fit separately.';
   const list = document.createElement('dl');
   const keys = measurements.skirt_length ? ['skirt_length','flat_hem','waistband'] : [...fitNames,'neckline'];
+  if (measurements.skirt_length && measurements.upper_tier_length) {
+    keys.push('upper_tier_length','upper_tier_width','lower_tier_length');
+  }
+  const calculated = {waistband:'Unfolded waistband', neckline:'Neckline seam',
+    upper_tier_width:'Flat upper tier width', lower_tier_length:'Lower tier length'};
   for (const key of keys) {
     const label = document.createElement('dt'), value = document.createElement('dd');
-    label.textContent = t(fields[key]?.[0] || (key === 'waistband' ? 'Unfolded waistband' : 'Neckline seam'));
+    label.textContent = t(fields[key]?.[0] || calculated[key]);
     const origin = measurements[key] ? t('Entered') : fields[key] ? t('Estimated') : t('Calculated');
     value.textContent = digits(report.actual[key].toFixed(2)) + (isFa() ? ' سانتی‌متر' : ' cm') + ' · ' + origin;
     list.append(label,value);
@@ -316,110 +355,63 @@ $('form').onsubmit = event => {
   });
 };
 const construction = m => m.upper_tier_length ? 'tiered' : m.bodice_length ? 'gathered' : 'plain';
-let category = 'all', page = 0, matches = [];
-const pageSize = 8;
-function showPage() {
-  const start = page * pageSize;
-  for (const button of $('examples').children) button.hidden = true;
-  for (const button of matches.slice(start, start + pageSize)) button.hidden = false;
-  $('results').textContent = matches.length ? isFa() ? digits(`${start+1} تا ${Math.min(matches.length,start+pageSize)} از ${matches.length} مدل`) : `${start+1}–${Math.min(matches.length,start+pageSize)} of ${matches.length} designs` : t('No matches. Change your filters.');
-  $('previous').disabled = !page;
-  $('next').disabled = start + pageSize >= matches.length;
-}
-function filterGallery(value = category) {
-  category = value;
-  page = 0;
-  const query = searchKey($('search').value);
-  matches = [...$('examples').children].filter(({dataset:d}) =>
-    (value === 'all' || d.sleeve === value || d.garment === value || d.model === value) &&
-    (!$('neck-filter').value || d.neck === $('neck-filter').value) &&
-    (!$('cut-filter').value || d.cut === $('cut-filter').value) &&
-    query.split(/\s+/).every(word => d.search.includes(word)));
-  for (const item of $('filters').children) item.setAttribute('aria-pressed', String(item.dataset.value === category));
-  showPage();
-}
-for (const key of ['search','neck-filter','cut-filter']) $(key).oninput = () => filterGallery();
-$('search').onkeydown = event => { if (event.key === 'Enter') event.preventDefault(); };
-$('previous').onclick = () => { page--; showPage(); };
-$('next').onclick = () => { page++; showPage(); };
-
-let catalog = [];
+const gallery = setupGallery(example => {
+  $('description').value = selectedScript = example.script;
+  $('interpretation').hidden = true;
+  $('description').scrollIntoView({block:'center'});
+  changed();
+  $('status').textContent = isFa() ? `مدل «${example.name}» انتخاب شد. برای ثبت اندازه‌ها «اعمال توضیحات» را بزنید.` : `${example.name} script loaded. Click Apply script to update measurements.`;
+});
 async function loadExamples() {
   try {
-    if (!catalog.length) catalog = await (await request('/examples')).json();
-    const examples = catalog;
-    $('filters').replaceChildren();
-    $('examples').replaceChildren();
-    for (const [value, label] of [['all', 'All designs'], ['men','Men'], ['women','Women'], ['skirt','Skirts'], ['dress','Dresses'], ['t_shirt','T-shirts'], ...sleeves]) {
-      const filter = document.createElement('button');
-      filter.type = 'button';
-      filter.textContent = t(label);
-      filter.setAttribute('aria-pressed', String(value === 'all'));
-      filter.dataset.value = value;
-      filter.onclick = () => {
-        if (value === 'all') for (const key of ['search','neck-filter','cut-filter']) $(key).value = '';
-        filterGallery(value);
-      };
-      $('filters').append(filter);
-    }
-    const featured = ['hazel-ruffle-midi','harbor-crew','fern-ballet-tee','iris-swing-mini',
-                      'summit-long-sleeve','willow-prairie','olive-long-sleeve','gathered-midi',
-                      'marina-flared-maxi','clover-gathered-maxi','iris-empire','marina-shift'];
-    const rank = item => featured.includes(item.id) ? featured.indexOf(item.id) : featured.length;
-    examples.sort((a,b) => rank(a)-rank(b));
-    for (const example of examples) {
-      const copy = isFa() ? example.fa : example;
-      const button = document.createElement('button');
-      button.type = 'button'; button.dataset.script = copy.script;
-      button.setAttribute('aria-pressed', String($('description').value === copy.script));
-      const title = document.createElement('span'), note = document.createElement('small');
-      title.textContent = copy.name; note.textContent = copy.note;
-      button.dataset.model = example.model || '';
-      button.dataset.garment = example.attributes.garment;
-      button.dataset.cut = example.attributes.garment === 'dress' ? construction(example.measurements) : '';
-      button.dataset.neck = example.attributes.neckline;
-      button.dataset.search = searchKey([example.model,example.name,example.note,example.script,example.fa.name,example.fa.note,example.fa.script, button.dataset.cut].join(' '));
-      button.dataset.sleeve = example.attributes.sleeve;
-      button.append(sketch(example, examples.indexOf(example)), title, note);
-      button.onclick = () => {
-        $('description').value = selectedScript = copy.script;
-        document.querySelectorAll('#examples button').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
-        $('interpretation').hidden = true;
-        $('description').scrollIntoView({block:'center'});
-        changed();
-        $('status').textContent = isFa() ? `مدل «${copy.name}» انتخاب شد. برای ثبت اندازه‌ها «اعمال توضیحات» را بزنید.` : `${copy.name} script loaded. Click Apply script to update measurements.`;
-      };
-      $('examples').append(button);
-    }
-    filterGallery();
-  } catch { $('examples').textContent = t('Examples could not load. You can still write a script or enter sizes manually.'); }
+    gallery.load(await (await request('/examples')).json());
+  } catch {
+    $('examples').textContent = t('Examples could not load. You can still write a script or enter sizes manually.');
+  }
 }
-const sleeves = new Map([['short_set_in','Short sleeve'], ['three_quarter_set_in','Three-quarter'], ['long_set_in','Long sleeve']]);
+const sleeves = new Set(['short_set_in','three_quarter_set_in','long_set_in']);
 $('zoom').oninput = () => {
   $('scale').textContent = $('zoom').value + '%';
   $('preview-image').style.width = $('scale').textContent;
 };
 
-// Flat technical sketches use the example dimensions, independent of print scale.
-function sketch(design, index, back=false) {
+// Flat and modeled views share one fabric definition in both the gallery and the sketch.
+function fabricPattern(id, color, print, image = '') {
+  const motif = {
+    stripe:'<path d="M0 2H8" stroke="white" stroke-width="1.2"/>',
+    dot:'<circle cx="4" cy="4" r="1.3" fill="white"/>',
+    check:'<path d="M0 2H8 M2 0V8" stroke="white" stroke-opacity=".4" stroke-width="4"/>',
+    leaf:`<path d="M1 6Q.4 2 4 1Q4 5 1 6M5 7Q4 4 7 3Q8 6 5 7" fill="#fff7da" opacity=".85"/>
+      <path d="M.6 7L2.8 3M4.7 7L6.5 4.7" stroke="#314c46" stroke-width=".42" opacity=".6"/>`,
+    pinstripe:'<path d="M2 0V8M4 0V8" stroke="white" stroke-width=".55" opacity=".85"/>',
+    diamond:'<path d="M0 4L4 0 8 4 4 8Z" stroke="#fff8e5" stroke-width=".6" fill="none"/><circle cx="4" cy="4" r=".8" fill="white"/>',
+    flower:`<g fill="#fff3d9">
+      <path d="M3 3C-.3 2 2 .3 3 2Q4.3-.2 4 2.6Q7 3.7 4 4Q4.7 6.5 3 4.6Q.2 5.4 2.1 3.7Z"/>
+      <circle cx="6.6" cy="6.4" r=".65"/></g><circle cx="3.1" cy="3.4" r=".63" fill="#c78e37"/>`
+  }[print] || '';
+  const texture = image ? `<image width="8" height="8" preserveAspectRatio="xMidYMid slice" href="${image}"/>` : motif;
+  return `<defs><pattern id="${id}" width="8" height="8" patternUnits="userSpaceOnUse" stroke="none">
+    <rect width="8" height="8" fill="${color}"/>${texture}</pattern></defs>`;
+}
+function garmentSVG(design, model, back, fabric) {
+  if (model !== 'flat') return modelSketch(design, model, back, fabric);
   const {measurements:m, attributes} = design;
-  const art = document.createElement('div');
-  art.className = 'sketch';
-  const colors = ['#e1a27f','#90b8ae','#eac573','#9aafcd','#d99caa','#b1b99a','#bbabd0','#deb58e','#80b2b7','#d8a092','#9eabc0','#94ad91'];
-  if (design.model) {
-    art.classList.add('model-card');
-    art.innerHTML = modelSketch(design,design.model,back,colors[index%colors.length]);
-    return art;
-  }
   if (attributes.garment === 'skirt') {
     const half = m.waist / 2, hem = m.flat_hem * .78, h = m.skirt_length;
+    let seam = '';
+    if (m.upper_tier_length && h > 11) {
+      const fraction = Math.min(1, m.upper_tier_length / (h-3));
+      const y = 8 + (h-11)*fraction, width = half + (hem-half)*fraction;
+      const gathers = Array.from({length:17}, (_,i) => `M${(i-8)*width/9} ${y}l${(i-8)/6} ${Math.min(h-3-y,3+i%3)}`).join('');
+      seam = `<path d="M${-width} ${y}H${width} ${gathers}" stroke-width=".8"/>`;
+    }
     const folds = [-.8,-.52,-.24,.12,.4,.7].map(f =>
       `<path d="M${f*half} 8 Q${f*half} ${h*.4} ${f*hem} ${h-2}"/>`).join('');
-    art.innerHTML = `<svg viewBox="-90 -6 180 116" aria-hidden="true" stroke="#30463f" stroke-width="1.1" fill="${colors[index%colors.length]}">
+    const radius = Math.max(90, hem+5, half+5);
+    return `<svg viewBox="${-radius} -6 ${radius*2} ${Math.max(116,h+12)}" aria-hidden="true" stroke="#30463f" stroke-width="1.1" fill="${fabric}">
       <path d="M${-half} 0 H${half} V8 L${hem} ${h-3} Q0 ${h+4} ${-hem} ${h-3} L${-half} 8 Z"/>
-      <g fill="none"><path d="M${-half} 8 H${half}"/><g opacity=".48">${folds}</g>
+      <g fill="none"><path d="M${-half} 8 H${half}"/><g opacity=".48">${folds}</g>${seam}
       <path stroke-dasharray="2 2" d="M${-hem+1} ${h-6} Q0 ${h+1} ${hem-1} ${h-6}"/></g></svg>`;
-    return art;
   }
   const w = m.shoulder_span/2, h = m.shirt_length, c = m.flat_chest/2, hem = m.flat_hem/2;
   const neck = attributes.neckline;
@@ -430,7 +422,7 @@ function sketch(design, index, back=false) {
   const x = Math.max(w + m.sleeve_length*Math.sin(angle), c + 3 + m.flat_sleeve_opening*Math.cos(angle));
   const y = 3 + m.sleeve_length*Math.cos(angle);
   const a = x - m.flat_sleeve_opening*Math.cos(angle), b = y + m.flat_sleeve_opening*Math.sin(angle);
-  const join = m.bodice_length, tier = join + m.upper_tier_length;
+  const join = m.bodice_length, tier = m.upper_tier_length && join + m.upper_tier_length;
   const side = sign => `L${sign*w} 3 L${sign*x} ${y} L${sign*a} ${b} L${sign*c} ${c*.82} ${join ? 'L'+sign*c+' '+join : ''} L${sign*hem} ${h}`;
   const seams = `M${w} 3 Q${w-3} ${c*.68} ${c} ${c*.82} M${x-1} ${y-1.6} L${a-1} ${b-1.6}`;
   const collar = (r,drop) => neck === 'v_neck' && !back ? `L0 ${drop} L${-r} 0` : `C${r} ${drop*1.34} ${-r} ${drop*1.34} ${-r} 0`;
@@ -441,41 +433,31 @@ function sketch(design, index, back=false) {
   }
   const radius = Math.max(55, hem+5, x+4);
   const height = Math.max(h+10,b+10,attributes.garment === 'dress' ? 118 : 90);
-  art.innerHTML = `<svg viewBox="${-radius} -5 ${2*radius} ${height}" aria-hidden="true" stroke="#30463f" stroke-width=".85" stroke-linejoin="round" fill="${colors[index%colors.length]}">
+  return `<svg viewBox="${-radius} -5 ${2*radius} ${height}" aria-hidden="true" stroke="#30463f" stroke-width=".85" stroke-linejoin="round" fill="${fabric}">
     <path d="M${-n} 0 ${side(-1)} H${hem} ${'L'+(join ? c+' '+join+' L' : '')+c+' '+c*.82} L${a} ${b} L${x} ${y} L${w} 3 L${n} 0 ${collar(n,d)} Z"/>
     <g fill="none" stroke-width=".55"><path d="${seams}"/><path transform="scale(-1 1)" d="${seams}"/>
     <path d="M${n+1.6} 0 ${collar(n+1.6,d+1.6)}"/>
     <path d="${join ? gathers(join,c) : ''} ${tier ? gathers(tier,c+(hem-c)*m.upper_tier_length/(h-join || 1)) : ''}"/>
     <path stroke-dasharray="1.4 1" d="M${-hem} ${h-2} H${hem}"/></g></svg>`;
-  return art;
 }
 function drawDesign(values) {
   const garment = $('garment').value;
   const attrs = {garment, neckline:$('neckline').value};
   const sample = exampleSizes[garment] || everyday;
   const m = Object.fromEntries(activeNames().map(key => [key, values[key] || sample[key]]));
-  const color = $('color').value;
-  const motif = {
-    stripe:'<path d="M0 2H8" stroke="white" stroke-width="1.2"/>',
-    dot:'<circle cx="4" cy="4" r="1.3" fill="white"/>',
-    check:'<path d="M0 2H8 M2 0V8" stroke="white" stroke-opacity=".4" stroke-width="4"/>'
-  }[$('print').value] || '';
-  const texture = swatch ? '<image width="8" height="8" preserveAspectRatio="xMidYMid slice" href="'+swatch+'"/>' : motif;
-  const model = $('model').value;
-  const label = model === 'men' ? 'Front and back on a man' : model === 'women' ? 'Front and back on a woman' : 'Front and back garment sketch';
+  const model = $('model').value || 'flat';
+  const label = t('Front and back garment sketch') + ' · ' + ($('model').selectedOptions[0]?.textContent || t('Flat sketch'));
   const sides = [false,true].map((back,i) => {
-    const design = {measurements:m, attributes:attrs};
     const art = document.createElement('div');
-    if (model !== 'flat') art.innerHTML = modelSketch(design,model,back,'url(#fabric)');
-    const svg = model === 'flat' ? sketch(design,0,back).firstChild : art.firstElementChild;
-    svg.setAttribute('fill','url(#fabric)');
+    art.innerHTML = garmentSVG({measurements:m, attributes:attrs}, model, back, 'url(#fabric)');
+    const svg = art.firstElementChild;
     svg.setAttribute('x',i*210+5);
     svg.setAttribute('width',200);
     svg.setAttribute('height',245);
     return svg.outerHTML + `<text x="${105+i*210}" y="263">${back?t('Back'):t('Front')}</text>`;
   });
-  $('drawing').innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 280" role="img" aria-label="${t(label)}" font-family="sans-serif" font-size="12" text-anchor="middle">
-    <defs><pattern id="fabric" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="${color}" stroke="none"/>${texture}</pattern></defs>${sides.join('')}</svg>`;
+  $('drawing').innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 280" role="img" aria-label="${label}" font-family="sans-serif" font-size="12" text-anchor="middle">
+    ${fabricPattern('fabric', $('color').value, $('print').value, swatch)}${sides.join('')}</svg>`;
   const caption = document.createElement('small');
   caption.textContent = activeNames().some(k=>!values[k]) ? t('Sketch fills blank dimensions with example sizes.') : t('Illustration only. Check the stitching preview for exact dimensions.');
   $('drawing').append(caption);
@@ -497,6 +479,7 @@ $('swatch').onchange = async () => {
     tile.getContext('2d').drawImage(photo,(photo.width-side)/2,(photo.height-side)/2,side,side,0,0,160,160);
     photo.close();
     swatch = tile.toDataURL('image/jpeg',.88);
+    customFabric = true;
     drawDesign(sizes());
     $('status').textContent = t('Swatch applied locally. Saved drafts and sketch downloads include the cropped fabric tile.');
   } catch {
@@ -524,7 +507,9 @@ $('resize').onclick = () => {
   const chest = target('chest') || m.body_chest, hip = target('hip') || m.hip;
   if (m.waist) {
     edits.waist = target('waist') || m.waist;
-    edits.flat_hem = Math.max(m.flat_hem*hip/m.hip, (Math.max(edits.waist,hip)+4)/2);
+    // The upper width is the geometric mean of the clearance width and the hem.
+    const minimum = skirtClearance(edits.waist, hip) * (m.upper_tier_length ? 1.21 : 1);
+    edits.flat_hem = Math.max(m.flat_hem*hip/m.hip, minimum);
   } else {
     edits.body_chest = chest;
     edits.flat_chest = m.flat_chest + (chest-m.body_chest)/2;
@@ -555,7 +540,7 @@ changed();
 loadExamples();
 
 const storageKey = 'sew.drafts.v1';
-const draftFields = ['description','garment','neckline','sleeve','cut','color','print','model', ...names];
+const draftFields = ['description','garment','neckline','sleeve','cut','skirt-cut','color','print','model', ...names];
 function readDrafts() {
   const drafts = JSON.parse(localStorage.getItem(storageKey) || '[]');
   if (!Array.isArray(drafts)) throw new Error();
@@ -580,15 +565,16 @@ function renderDrafts() {
       remove.className = 'quiet';
       open.onclick = () => {
         if (($('description').value || Object.keys(sizes()).length) && !confirm(t('Replace the current form with this draft?'))) return;
-        for (const key of draftFields) $(key).value = draft.values[key] ?? ({model:'flat',cut:'plain',color:'#90b8ae',print:'solid'}[key] || '');
+        for (const key of draftFields) $(key).value = draft.values[key] ?? ({model:'flat',cut:'plain','skirt-cut':'single',color:'#90b8ae',print:'solid'}[key] || '');
         clearSwatch();
+        customFabric = draft.customFabric ?? true;
         if (/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(draft.swatch)) swatch = draft.swatch;
         $('fit-details').open = fitNames.some(key=>$(key).value);
         appliedScript = draft.applied;
         selectedScript = draft.selected;
         translateSelectedExample();
         names.forEach(key => source(key, draft.examples.includes(key)));
-        for (const item of $('examples').children) item.setAttribute('aria-pressed', String(item.dataset.script === $('description').value));
+        gallery.updateSelection();
         $('interpretation').hidden = true;
         changed();
         $('description').focus();
@@ -614,7 +600,7 @@ $('save-form').onsubmit = event => {
   const values = Object.fromEntries(draftFields.map(key => [key, $(key).value]));
   const examples = names.filter(key => $(key).parentElement.classList.contains('example-size'));
   try {
-    storeDrafts([{id:Date.now(), title, values, examples, swatch, applied:appliedScript, selected:selectedScript}, ...readDrafts()]);
+    storeDrafts([{id:Date.now(), title, values, examples, swatch, customFabric, applied:appliedScript, selected:selectedScript}, ...readDrafts()]);
     $('draft-name').value = '';
     $('status').textContent = t('Draft saved in this browser.');
   } catch { $('status').textContent = t('Could not save. Check available browser storage.'); }
@@ -623,7 +609,7 @@ window.addEventListener('storage', renderDrafts);
 renderDrafts();
 
 function translateSelectedExample() {
-  const example = catalog.find(item => selectedScript && [item.script,item.fa.script].includes(selectedScript));
+  const example = gallery.find(selectedScript);
   if (!example || $('description').value !== selectedScript) return;
   const translated = isFa() ? example.fa.script : example.script;
   if (appliedScript === selectedScript) appliedScript = translated;
@@ -641,6 +627,6 @@ $('language').onchange = () => {
   renderMeasurements();
   showFormat();
   renderDrafts();
-  loadExamples();
+  gallery.render();
   if (!$('preview-panel').hidden) $('preview').click();
 };

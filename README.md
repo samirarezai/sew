@@ -1,6 +1,6 @@
 # Sew · From words to pattern
 
-A credential-free pattern studio with 64 dresses, 20 tees and four gathered skirts. Choose a design or write a script, review the sizes and download a single-page PDF, tiled A4 PDF, separate print-shop sheets or full-scale SVG.
+A credential-free pattern studio with 184 dresses, 44 tees and 20 gathered skirts. Choose a design or write a script, review the sizes and download a single-page PDF, tiled A4 PDF, separate print-shop sheets or full-scale SVG.
 
 Draft **cotton jersey T-shirts** with crew, scoop, boat, ballet or V-necks and short, three-quarter or long set-in sleeves. The parser is deterministic: it reads explicit measurement names and style words, not arbitrary natural-language design instructions. No API key is needed for the web workflow. Scripts are never executed as code.
 
@@ -28,7 +28,9 @@ Open [the studio](http://127.0.0.1:8000). `api:app` remains compatible with earl
 
 ## Try a script
 
-Search the 88 illustrated designs by name or filter by garment, sleeve, neckline or dress construction, select a card, then click **Apply script**. Each example supplies fictional measurements for its garment. Selection changes the text only; applying a script overwrites the named measurements and preserves other entered values. Blank fields can also be filled with the everyday example.
+Search 248 illustrated designs in English or Persian. Use **New only** to see the latest 128 designs. Combine it with the garment, sleeve, neckline and construction filters, or select the result range to jump to another page. Use the heart on a card to save it under **Favorites** in this browser. Browsing, changing views and saving favorites leave the current draft alone.
+
+Select a card to load its text. Choose **Apply script** to use its fictional measurements. A partial script updates only the measurements it names for the same garment. You can also fill blank fields with example sizes.
 
 ```text
 A cotton jersey crew-neck T-shirt with short set-in sleeves.
@@ -58,18 +60,21 @@ Measurements require explicit `cm` units; non-positive, over-300 cm, unitless na
 | `flat_sleeve_opening` / sleeve opening width | Across one flattened cuff. |
 | `finished_band_width` / finished neckband width | Attachment seam to folded neck edge. |
 
-Machine-style field names with underscores also work. The original 20 scripts live in `examples/scripts.json`. The 12 dress cuts and five finishes in `collection.py` generate another 60 scripts. Eight tee presets in the same module include men’s and women’s model illustrations. Chest ease is `2 × flat_chest − body_chest`; body chest provides this comparison and does not directly set the draft width.
+Machine-style field names with underscores also work. The original 20 scripts live in `examples/scripts.json`. The 12 dress cuts and 15 finishes in `collection.py` generate 180 dress scripts. The same module adds 32 tee presets and 16 gathered skirts. Chest ease is `2 × flat_chest − body_chest`. Body chest provides this comparison and does not directly set the draft width.
 
 ## Skirts and dresses
 
 - **Gathered skirt** uses `waist`, `hip`, `skirt_length` (including the 3 cm waistband) and `flat_hem` before gathering. Try “Cotton jersey skirt. Waist 82 cm, hip 106 cm, skirt length 78 cm, hem width 88 cm.” Cut two matching panels on the fold and one waistband on the fold. Use 2.5 cm elastic. Twice the hem width must clear the waist and hip by at least 4 cm.
+- **Two-tier skirt** adds `upper_tier_length`, measured from the bottom of the waistband to the tier seam. Try “Two-tier skirt. Waist 78 cm, hip 104 cm, skirt length 74 cm, upper tier length 34 cm, hem width 108 cm.” The 3 cm waistband leaves 34 cm for the upper tier and 37 cm for the lower one. Each tier needs at least 5 cm. The flat upper width is the geometric mean of `(max(waist, hip) + 4) / 2` and `flat_hem`. The lower tier must be at least 10% wider. Cut each tier twice on the fold and the waistband once on the fold. Gather the lower panels to match the upper panels and hem only the bottom tier.
 - **T-shirt dress** uses the tee fields plus `hip` and `hip_depth` (high shoulder to fullest hip). “Dress length” fills `shirt_length`. The side seams run straight from underarm to hem. The draft checks for at least 4 cm of hip ease.
 
 For the API, use garment `skirt` with neckline and sleeve both `none`, or `dress` with a supported tee neckline and sleeve. The command-line interface remains tee-only.
 
 ## Model previews
 
-Select **Men** or **Women** in the gallery for four tee presets in each collection. Apply a preset to load its example sizes and model. In **Make it your size**, switch **Preview model** between **Flat sketch**, **Man**, and **Woman** for any garment. The front and back illustrations use the selected fabric. The choice is saved in the draft and included in the sketch SVG. Changing only the model leaves measurements, pattern geometry, and review status unchanged. Model illustrations are not fit simulations.
+Switch between **On models** and **Flat sketches** to compare the same designs on the current gallery page. **Women’s tees** and **Men’s tees** each include 16 presets. Both tee collections and every dress cut cover all 15 combinations of five necklines and three sleeve lengths. Applying a design uses the gallery view and fabric, keeping any fabric color, print or swatch you chose yourself.
+
+In **Make it your size**, choose **Preview model** to see any garment on ten figures or as a flat sketch. Choose solid fabric, stripes, polka dots, gingham, wildflowers, leaves, pinstripes or diamonds. The front and back views use the selected fabric and appear in saved drafts and sketch SVGs. Changing the model leaves measurements, pattern geometry and review status unchanged. The drawings illustrate the style and cannot predict fit.
 
 ## Dress designer
 
@@ -92,7 +97,7 @@ Explicit values stay fixed during resizing. Applying a gallery preset clears the
 
 ## Preview and downloads
 
-1. Apply the script and review every measurement and style selection. Any edit clears confirmation and removes the old preview.
+1. Apply the script and review every measurement and style selection. Edits to the script, garment construction or measurements clear confirmation and remove the old preview.
 2. Preview the stitching lines for the selected garment. Screen size is not print scale.
 3. Confirm your review and cotton jersey fabric, then download:
    - **A4 PDF:** cutting lines, stitching lines, 1 cm seam allowances, 2 cm body/sleeve hems, no allowance at center folds, grain arrows, and a calibration page.
@@ -120,7 +125,7 @@ Interactive API docs are at `/docs`.
 | Endpoint | Purpose |
 | --- | --- |
 | `GET /health` | Credential-free studio health check. |
-| `GET /examples` | 88 scripts with parsed attributes and measurements. |
+| `GET /examples` | 248 scripts with parsed attributes and measurements. Recent additions include `new: true`. |
 | `POST /describe` | Parse `{ "description": "…" }` into style and measurements. |
 | `POST /preview` | SVG preview from measurements and attributes; no review confirmation needed. |
 | `POST /pattern?format=pdf` | Reviewed A4 tiles. Other formats are `single`, `plotter` and `svg`. |
@@ -137,9 +142,11 @@ The earlier `/analyze` photo and `/measurements/suggest` endpoints remain for co
 .venv/bin/python shirt.py examples/measurements.json examples/style.json --pdf output/pdf/shirt-a4.pdf
 .venv/bin/python -m unittest discover -s tests -v
 node --check static/app.js
+node --check static/gallery.js
+node --test tests/test_models.js
 ```
 
-The regression suite covers every example through parsing, preview, PDF and SVG export with empty provider credentials, plus invalid units/dimensions, unsupported styles, review requirements, invalid geometry and routes.
+The regression suite checks every example for matching English and Persian measurements, unique pattern outlines, preview, PDF and SVG export with empty provider credentials. It also covers invalid units and dimensions, unsupported styles, review requirements, invalid geometry and routes. The Node tests check front and back views of all three garment types on every figure.
 
 The Flutter companion remains in `mobile/`; see [mobile setup](mobile/README.md). Vercel hosts the web app and Python API, not the Android/iOS application.
 

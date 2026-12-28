@@ -71,6 +71,7 @@ class SkirtMeasurements(ShirtInput):
     hip: Cm
     skirt_length: Cm
     flat_hem: Cm
+    upper_tier_length: Cm | None = None
 
 
 class DressMeasurements(Measurements):

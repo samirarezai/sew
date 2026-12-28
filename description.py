@@ -66,11 +66,11 @@ def describe(text):
     for key, aliases in LABELS.items():
         if key in ('waist', 'skirt_length') and garment != 'skirt':
             continue
-        if key in ('hip_depth', 'bodice_length', 'upper_tier_length') and garment != 'dress':
+        if key in ('hip_depth', 'bodice_length') and garment != 'dress':
             continue
-        if key == 'hip' and garment not in ('skirt', 'dress'):
+        if key in ('hip', 'upper_tier_length') and garment not in ('skirt', 'dress'):
             continue
-        if garment == 'skirt' and key not in ('waist', 'hip', 'skirt_length', 'flat_hem'):
+        if garment == 'skirt' and key not in ('waist', 'hip', 'skirt_length', 'flat_hem', 'upper_tier_length'):
             continue
         names = '|'.join(re.escape(name) for name in sorted(set((*aliases, key.replace('_', ' '))), key=len, reverse=True))
         pattern = r'\b(?:' + names + r')\s*(?:(?:of|is|:|=)\s*)?([+-]?\d+(?:\.\d+)?)\s*(cm|centimeters?|centimetres?|inches?|in|mm)?\b'
@@ -86,6 +86,9 @@ def describe(text):
     # Use the same bounds as manual inputs before applying any values.
     for value in measurements.values():
         cm.validate_python(value)
+    if garment == 'skirt' and 'upper_tier_length' not in measurements:
+        if re.search(r'\b(?:tiered|(?:two|2)[ -]tiers?|دو ?طبقه|طبقه ای)\b', text):
+            raise ValueError('For a tiered skirt, give upper tier length in cm.')
     if garment == 'dress':
         if 'upper_tier_length' in measurements and 'bodice_length' not in measurements:
             raise ValueError('Include bodice length for a tiered dress.')

@@ -17,6 +17,18 @@ def midpoint(points):
     return points[0], 0
 
 
+def piece_role(position, count, skirt):
+    """Map piece order to the drafting index and the gathered-panel flag.
+
+    The waistband uses index 5 even when it follows both skirt tiers.
+    """
+    if skirt:
+        if position == count - 1:
+            return 5, False
+        return 4 + position, count == 3
+    return position, position >= 4
+
+
 def annotations(index, points, panel_piece=False):
     prefix = ['F', 'B', 'S', 'N', 'P', 'W'][index]
     if panel_piece:

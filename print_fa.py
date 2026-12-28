@@ -36,6 +36,8 @@ COPY = {
     "Check each printed 10 cm bar. Reduced diagrams show the stitching outlines.":"خط ۱۰ سانتی‌متری هر صفحه را بسنجید. شکل‌های کوچک خطوط دوخت را نشان می‌دهند.",
     "Assemble each piece separately. The diagrams are reduced. Check widths and heights before cutting.":"هر قطعه را جداگانه بچسبانید. شکل‌ها کوچک شده‌اند. پیش از برش طول و عرض را بررسی کنید.",
     "Skirt assembly checks":"مراحل دوخت دامن",
+    "Join the side seams of each tier separately. Mark quarters along the joining edges.":"پهلوهای هر طبقه را جداگانه بدوزید و لبه‌های اتصال را به چهار قسمت مساوی علامت بزنید.",
+    "Join the short ends of the waistband, leaving an opening for the elastic on the inside.":"دو سر کمری را به هم بدوزید و در سمت داخل شکافی برای رد کردن کش بگذارید.",
     "Join front to back at both sides. Join the short waistband ends, leaving an opening on the inside.":"دو پهلوی جلو و پشت را بدوزید. دو سر کمری را وصل کنید و در سمت داخل شکافی بگذارید.",
     "Fold the band to 3 cm finished height. Mark quarters on band and skirt, match them and sew.":"کمری را به عرض ۳ سانتی‌متر تا کنید. کمری و دامن را چهار قسمت کنید و علامت‌ها را روی هم بدوزید.",
     "Thread elastic without twisting. Pin and try on before securing the overlap and closing the opening.":"کش را بدون پیچش رد کنید. سنجاق بزنید و پرو کنید، سپس دو سر کش و شکاف را بدوزید.",

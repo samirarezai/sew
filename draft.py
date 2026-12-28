@@ -1,9 +1,9 @@
 """Generate a full-scale stitching-line preview for the reference tee."""
-from math import hypot
+from math import hypot, isclose
 from verification import verify_draft
 from persian import piece_name, dimension
 from xml.etree import ElementTree as ET
-from annotations import annotations, bounds, path_length, match_marks
+from annotations import annotations, bounds, path_length, match_marks, piece_role
 from shirt import SkirtMeasurements, DressMeasurements
 
 
@@ -60,16 +60,27 @@ def fit_sleeve(armholes, m, depth):
     return [[(width*x, height*y) for x,y in UNIT_CAP] for width in widths]
 
 
+def below_minimum(value, minimum):
+    # Decimal inputs exactly at a tier boundary may round down by a few ulps.
+    return value < minimum and not isclose(value, minimum, rel_tol=1e-12)
+
+
 def generate(m, output, neckline_style="crew", lang="en"):
     if isinstance(m, SkirtMeasurements):
         if m.skirt_length <= 6 or m.flat_hem * 2 < max(m.waist, m.hip) + 4:
             raise ValueError("Skirt length must exceed 6 cm. Twice the hem width must clear both waist and hips by at least 4 cm.")
-        width, height = m.flat_hem / 2, m.skirt_length - 3
-        pieces = [
-            ("Skirt panel - cut 2 on fold", [(0, 0), (width, 0), (width, height), (0, height)]),
-            ("Waistband - cut 1 on fold", [(0, 0), (m.flat_hem, 0), (m.flat_hem, 6), (0, 6)]),
-        ]
-        return write_pieces(pieces, output, m, 4, lang)
+        width, height = tier_width(m), m.skirt_length - 3
+        if m.upper_tier_length is not None:
+            if m.upper_tier_length < 5 or below_minimum(height - m.upper_tier_length, 5):
+                raise ValueError("Leave at least 5 cm for each tier below the 3 cm waistband.")
+            if below_minimum(m.flat_hem, 1.1 * width):
+                raise ValueError("For a tiered skirt, make the lower tier at least 10% wider than the upper tier.")
+            pieces = [panel("Upper tier", width, m.upper_tier_length),
+                      panel("Lower tier", m.flat_hem, height - m.upper_tier_length)]
+        else:
+            pieces = [panel("Skirt panel", width, height)]
+        pieces.append(("Waistband - cut 1 on fold", [(0, 0), (width, 0), (width, 6), (0, 6)]))
+        return write_pieces(pieces, output, m, lang=lang)
     chest, hem = m.flat_chest / 2, m.flat_hem / 2
     shoulder = m.shoulder_span / 2
     neck = shoulder * .38
@@ -155,8 +166,12 @@ def panel(name, width, height):
 
 
 def tier_width(m):
-    # Equal gathering ratios at the two joins.
-    return (m.flat_chest * m.flat_hem) ** .5 if m.upper_tier_length else m.flat_hem
+    if m.upper_tier_length is None:
+        return m.flat_hem
+    # Equal gathering ratios, starting from the bodice or the minimum
+    # circumference that can slide over the waist and hips.
+    start = (max(m.waist, m.hip) + 4) / 2 if isinstance(m, SkirtMeasurements) else m.flat_chest
+    return (start * m.flat_hem) ** .5
 
 
 def dress_hip(m):
@@ -166,13 +181,14 @@ def dress_hip(m):
     return 2 * (m.flat_chest + (m.flat_hem - m.flat_chest) * (m.hip_depth - depth) / (m.shirt_length - depth))
 
 
-def write_pieces(pieces, output, m, offset=0, lang="en"):
+def write_pieces(pieces, output, m, lang="en"):
     report = verify_draft(pieces, m)
     if output is None:
         return pieces
     root = ET.Element('svg', xmlns='http://www.w3.org/2000/svg')
     x, page_height = 1, 0
-    for index, (name, points) in enumerate(pieces, offset):
+    for i, (name, points) in enumerate(pieces):
+        index, panel_piece = piece_role(i, len(pieces), isinstance(m, SkirtMeasurements))
         left, top, right, bottom = bounds(points)
         width, height = right-left, bottom-top
         dx, dy = x-left, 4-top
@@ -184,7 +200,7 @@ def write_pieces(pieces, output, m, offset=0, lang="en"):
                       fill='#edf6f3', stroke='#173f42', **{'stroke-width': '.035'})
         title = ET.SubElement(root, 'text', x=str(x), y='2', **{'font-size': '.8'})
         title.text = piece_name(name) if lang == "fa" else name
-        prefix, corners, lines, labels = annotations(index, points, panel_piece=not offset and index >= 4)
+        prefix, corners, lines, labels = annotations(index, points, panel_piece=panel_piece)
         for line in lines:
             ET.SubElement(root, 'polyline', points=' '.join(point(p) for p in line),
                           fill='none', stroke='#789889', **{'stroke-width': '.04', 'stroke-dasharray': '.3 .2'})

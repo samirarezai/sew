@@ -4,21 +4,81 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Turn a written garment description and your measurements into a printable sewing pattern. No API key needed.">
   <title>Sew · From words to pattern</title><link rel="stylesheet" href="/static/style.css">
+  <link rel="icon" type="image/svg+xml" href="/static/spool.svg">
 </head>
 <body><main>
-  <header><nav><a href="/" class="brand">S E W <span>the pattern studio</span></a><select id="language" dir="ltr" aria-label="Language / زبان"><option value="en" lang="en">English</option><option value="fa" lang="fa">فارسی</option></select><a href="#library" class="badge">My drafts <span id="count">0</span></a></nav>
-    <h1>Make your own pattern.</h1>
-    <p class="intro">Start with a cotton jersey skirt, dress or tee. Adjust the measurements, then print your pattern at home.</p>
+  <header>
+    <nav>
+      <a href="/" class="brand"><img src="/static/spool.svg" alt="" width="34" height="34">SEW <span>the pattern studio</span></a>
+      <select id="language" dir="ltr" aria-label="Language / زبان"><option value="en" lang="en">English</option><option value="fa" lang="fa">فارسی</option></select>
+      <a href="#library" class="badge">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 19V5a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1ZM3 10h18"/></svg>
+        My drafts <span id="count">0</span>
+      </a>
+    </nav>
+    <div class="intro-row">
+      <div><h1>Make your own pattern.</h1>
+        <p class="intro">Start with a cotton jersey skirt, dress or tee. Adjust the measurements, then print your pattern at home.</p>
+      </div>
+      <img src="/static/sewing-kit.svg" alt="" width="380" height="156">
+    </div>
   </header>
   <form id="form">
-    <section aria-labelledby="describe-title"><div class="section-heading"><span class="number">01</span><div><h2 id="describe-title">Choose a starting point</h2></div></div>
-      <div id="filters" role="group" aria-label="Filter designs"></div>
-      <div class="browse">
-        <input type="search" id="search" aria-label="Search designs" placeholder="Search designs, e.g. empire">
-        <select id="neck-filter" aria-label="Filter neckline"><option value="">All necklines</option><option value="crew">Crew</option><option value="scoop">Scoop</option><option value="boat">Boat</option><option value="ballet">Ballet</option><option value="v_neck">V-neck</option></select>
-        <select id="cut-filter" aria-label="Filter construction"><option value="">All cuts</option><option value="plain">One-piece dress</option><option value="gathered">Gathered dress</option><option value="tiered">Tiered dress</option></select>
+    <section aria-labelledby="describe-title">
+      <div class="section-heading">
+        <span class="number">01</span><h2 id="describe-title">Choose a starting point</h2>
+        <div id="gallery-view" role="group" aria-label="Gallery view">
+          <button type="button" id="show-models" aria-pressed="true">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="5" r="3"/><path d="M5 21v-5a7 6 0 0 1 14 0v5M9 16v5m6-5v5"/></svg>
+            On models
+          </button>
+          <button type="button" id="show-flat" aria-pressed="false">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 4 2 7l2 5 3-1v9h10v-9l3 1 2-5-6-3a4 4 0 0 1-8 0Z"/></svg>
+            Flat sketches
+          </button>
+        </div>
       </div>
-      <div class="pager"><span id="results" aria-live="polite"></span><button id="previous" type="button">Previous</button><button id="next" type="button">Next</button></div>
+      <div id="filters" role="group" aria-label="Filter designs">
+        <button type="button" data-value="all" aria-pressed="true">All designs</button>
+        <button type="button" data-value="dress">Dresses</button>
+        <button type="button" data-value="t_shirt">T-shirts</button>
+        <button type="button" data-value="skirt">Skirts</button>
+        <button type="button" data-value="women">Women’s tees</button>
+        <button type="button" data-value="men">Men’s tees</button>
+        <button type="button" id="new-only" aria-pressed="false">New only</button>
+        <button type="button" data-value="favorites" id="favorites" aria-label="Favorites">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21 3.7 12.7C-2 6.9 6.5.2 12 6c5.5-5.8 14 .9 8.3 6.7Z"/></svg>
+          <span class="favorites-label">Favorites</span> <span id="favorite-count">0</span>
+        </button>
+      </div>
+      <div id="gallery-tools">
+        <label class="search-box">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+          <input type="search" id="search" aria-label="Search designs" placeholder="Search designs">
+        </label>
+        <select id="sleeve-filter" aria-label="Filter sleeves"><option value="">All sleeves</option><option value="short_set_in">Short sleeve</option><option value="three_quarter_set_in">Three-quarter</option><option value="long_set_in">Long sleeve</option></select>
+        <select id="neck-filter" aria-label="Filter neckline"><option value="">All necklines</option><option value="crew">Crew</option><option value="scoop">Scoop</option><option value="boat">Boat</option><option value="ballet">Ballet</option><option value="v_neck">V-neck</option></select>
+        <select id="cut-filter" aria-label="Filter construction">
+          <option value="">All cuts</option>
+          <option data-kind="dress" value="plain">One-piece dress</option>
+          <option data-kind="dress" value="gathered">Gathered dress</option>
+          <option data-kind="dress" value="tiered">Tiered dress</option>
+          <option data-kind="skirt" value="single-skirt">Single-tier skirt</option>
+          <option data-kind="skirt" value="tiered-skirt">Two-tier skirt</option>
+        </select>
+        <div class="pager">
+          <div class="page-range">
+            <span id="results" aria-live="polite"></span>
+            <select id="jump" aria-label="Jump to designs" hidden></select>
+          </div>
+          <button id="previous" type="button" aria-label="Previous" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></button>
+          <button id="next" type="button" aria-label="Next" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg></button>
+        </div>
+      </div>
+      <div id="empty-gallery" hidden>
+        <p id="empty-message"></p>
+        <button type="button" id="reset-filters">Show all designs</button>
+      </div>
       <div id="examples" class="examples" aria-label="Example scripts"></div>
       <p class="caption">Examples use fictional measurements. Selecting one replaces the script only; apply it to update the form.</p>
       <label for="description">Your script</label>
@@ -26,7 +86,7 @@
       <p id="script-help" class="caption">This is a rule-based text parser. It reads named measurements for your garment. Include “cm” after each value. Fit words, colors and details do not alter the pattern.</p>
       <div class="actions"><button id="describe" type="button">Apply script</button><span id="script-state" class="caption">Or enter measurements manually below.</span></div>
       <div id="interpretation" class="notice" hidden></div>
-      <details><summary>What can I make?</summary><p>Gathered skirts with elastic waistbands, plus cotton jersey tees and T-shirt dresses with crew, scoop, boat, ballet or V-necks and short, three-quarter or long set-in sleeves. Scripts default to a crew neck and short sleeves. For gathers, include bodice length. Add upper tier length for two tiers. Hoodies, collars and raglan sleeves are unsupported.</p><p>Your text is sent to this app’s parser, with no AI provider involved. Scripts are text, never executable code.</p></details>
+      <details><summary>What can I make?</summary><p>Make a one- or two-tier gathered skirt, a tee or a T-shirt dress in cotton jersey. Choose a crew, scoop, boat, ballet or V-neck and short, three-quarter or long set-in sleeves. Scripts default to a crew neck and short sleeves. Include bodice length for gathered dresses and upper tier length for any two-tier design. Hoodies, collars and raglan sleeves are unsupported.</p><p>Your text is sent to this app’s parser, with no AI provider involved. Scripts are text, never executable code.</p></details>
     </section>
     <section aria-labelledby="sizes-title"><div class="section-heading"><span class="number">02</span><div><h2 id="sizes-title">Make it your size</h2><p>Measure a well-fitting garment flat, without stretching it. All values are in cm.</p></div></div>
       <div class="style-grid"><label>Garment<select id="garment"><option value="t_shirt">T-shirt</option><option value="dress">Dress</option><option value="skirt">Gathered skirt</option><option value="other">Other · unsupported</option><option value="unclear">Unclear</option></select></label><label>Neckline<select id="neckline"><option value="crew">Crew neck</option><option value="scoop">Scoop neck</option><option value="v_neck">V-neck</option><option value="boat">Boat neck</option><option value="ballet">Ballet neck</option><option value="other">Other · unsupported</option><option value="unclear">Unclear</option></select></label><label>Sleeves<select id="sleeve"><option value="short_set_in">Short set-in</option><option value="three_quarter_set_in">Three-quarter set-in</option><option value="long_set_in">Long set-in</option><option value="other">Other · unsupported</option><option value="unclear">Unclear</option></select></label></div>
@@ -36,15 +96,24 @@
           <select id="model" aria-describedby="model-note">
             <option value="flat">Flat sketch</option>
             <option value="women">Woman</option>
+            <option value="women-petite">Woman · Petite</option>
+            <option value="women-curvy">Woman · Curvy</option>
+            <option value="women-tall">Woman · Tall</option>
+            <option value="women-broad">Woman · Broad</option>
             <option value="men">Man</option>
+            <option value="men-tall">Man · Tall</option>
+            <option value="men-broad">Man · Broad</option>
+            <option value="men-short">Man · Short</option>
+            <option value="men-slim">Man · Slim</option>
           </select>
           <div id="drawing"></div>
           <small id="model-note">Changing the model keeps your measurements. The illustration does not predict fit.</small>
         </div>
         <div class="options">
           <label hidden>Dress construction<select id="cut"><option value="plain">One-piece</option><option value="gathered">Gathered skirt</option><option value="tiered">Two gathered tiers</option></select></label>
+          <label hidden>Skirt construction<select id="skirt-cut"><option value="single">Single tier</option><option value="tiered">Two gathered tiers</option></select></label>
           <label>Sketch color<input type="color" id="color" value="#90b8ae"></label>
-          <label>Fabric print<select id="print"><option value="solid">Solid</option><option value="stripe">Stripes</option><option value="dot">Polka dots</option><option value="check">Gingham</option></select></label>
+          <label>Fabric print<select id="print"><option value="solid">Solid</option><option value="stripe">Stripes</option><option value="dot">Polka dots</option><option value="check">Gingham</option><option value="flower">Wildflowers</option><option value="leaf">Leaves</option><option value="pinstripe">Pinstripes</option><option value="diamond">Diamonds</option></select></label>
           <label>My fabric swatch<span class="choose-file">Choose fabric image</span><input id="swatch" type="file" accept="image/png,image/jpeg,image/webp"></label>
           <small>Local preview only. Choose a fabric print to clear the swatch.</small>
           <button id="save-art" type="button">Save sketch SVG</button>
@@ -87,4 +156,4 @@
   </section>
   <footer>Made for the first sample, and the next improvement. <a href="/docs">API documentation</a></footer>
   <p id="status" role="status" aria-live="polite"></p>
-</main><script src="/static/i18n.js" defer></script><script src="/static/measure-help.js" defer></script><script src="/static/models.js" defer></script><script src="/static/app.js" defer></script></body></html>
+</main><script src="/static/i18n.js" defer></script><script src="/static/measure-help.js" defer></script><script src="/static/models.js" defer></script><script src="/static/gallery.js" defer></script><script src="/static/app.js" defer></script></body></html>

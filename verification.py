@@ -25,10 +25,18 @@ def verify_draft(pieces, m):
             errors.append(error)
 
     if isinstance(m, SkirtMeasurements):
-        panel, band = (pts for _, pts in pieces)
-        check('flat_hem', 2*dist(*panel[:2]), m.flat_hem)
-        check('waistband', 2*dist(*band[:2]), 4*dist(*panel[:2]))
-        check('skirt_length', panel[-1][1]+band[-1][1]/2, m.skirt_length)
+        *panels, band = (pts for _, pts in pieces)
+        check('flat_hem', 2*dist(*panels[-1][-2:]), m.flat_hem)
+        check('waistband', 2*dist(*band[:2]), 4*dist(*panels[0][:2]))
+        lengths = [dist(p[0], p[-1]) for p in panels]
+        check('skirt_length', sum(lengths) + dist(*band[1:3])/2, m.skirt_length)
+        if m.upper_tier_length is not None:
+            upper, lower = panels
+            check('upper_tier_length', lengths[0], m.upper_tier_length)
+            check('lower_tier_length', lengths[1], m.skirt_length - 3 - m.upper_tier_length)
+            check('upper_tier_width', 2*dist(*upper[-2:]), ((max(m.waist, m.hip)+4)*m.flat_hem/2)**.5)
+            check('upper_join', dist(*upper[:2]), dist(*upper[-2:]))
+            check('lower_join', dist(*lower[:2]), dist(*lower[-2:]))
     else:
         front, back, sleeve, band, *tiers = [pts for _,pts in pieces]
         split = (len(front)-2)//2

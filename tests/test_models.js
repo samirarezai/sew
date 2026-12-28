@@ -6,8 +6,8 @@ const {runInNewContext} = require('node:vm');
 
 // Load the browser script without adding a Node-only export to the studio.
 const source = readFileSync(join(__dirname, '../static/models.js'), 'utf8');
-const modelSketch = runInNewContext(source + '\nmodelSketch');
-const models = ['women', 'women-petite', 'women-curvy', 'men', 'men-tall', 'men-broad'];
+const {modelSketch, previewFigures} = runInNewContext(source + '\n({modelSketch, previewFigures})');
+const models = Object.keys(previewFigures);
 const tee = {
   body_chest: 92, flat_chest: 50, flat_hem: 50, shirt_length: 64,
   shoulder_span: 41, sleeve_length: 19, flat_sleeve_opening: 16, finished_band_width: 1.5
@@ -29,6 +29,7 @@ for (const design of designs) {
       for (const back of [false, true]) {
         const svg = modelSketch(design, model, back, 'url(#test-fabric)');
         assert.match(svg, /^<svg\b[\s\S]*<\/svg>$/);
+        assert.ok(svg.includes(`data-model="${model}"`));
         assert.match(svg, /fill="url\(#test-fabric\)"/);
         assert.doesNotMatch(svg, /NaN|Infinity|undefined|null/);
         assert.deepEqual(design, original);
@@ -40,3 +41,24 @@ for (const design of designs) {
     }
   });
 }
+
+test('every figure has a measured join on two-tier skirts only', () => {
+  const skirt = designs.find(design => design.attributes.garment === 'skirt');
+  const tiered = {...skirt, measurements: {...skirt.measurements, upper_tier_length: 34}};
+  const original = structuredClone(tiered);
+  assert.equal(models.length, 10);
+  for (const model of models) {
+    for (const back of [false, true]) {
+      const plain = modelSketch(skirt, model, back, '#90b8ae');
+      const svg = modelSketch(tiered, model, back, '#90b8ae');
+      assert.doesNotMatch(plain, /class="tier-join"/);
+      assert.doesNotMatch(svg, /NaN|Infinity|undefined|null/);
+      const seam = svg.match(/class="tier-join" d="M[^ ]+ ([\d.]+)Q/);
+      assert.ok(seam, model);
+      // The waistband ends at y=44 in the figure's coordinate system.
+      const length = (Number(seam[1]) - 44) * previewFigures[model].height;
+      assert.ok(Math.abs(length - tiered.measurements.upper_tier_length) < 1e-9);
+      assert.deepEqual(tiered, original);
+    }
+  }
+});

@@ -26,7 +26,9 @@ CUTS = {"shift":"راسته", "trapeze":"کلوش ملایم", "column maxi":"م
         "swing mini":"کوتاه فون", "flared maxi":"ماکسی فون", "gathered maxi":"ماکسی چین‌دار",
         "ruffle midi":"میدی لبه چین‌دار"}
 STYLES = {"Hazel":"هیزل", "Willow":"ویلو", "Marina":"مارینا", "Iris":"آیریس", "Clover":"کلوور",
-          "Dahlia":"دالیا"}
+          "Dahlia":"دالیا", "Juniper":"جونیپر", "Selene":"سلین", "Peony":"پیونی",
+          "Camellia":"کاملیا", "Zinnia":"زینیا", "Sorrel":"سورل", "Robin":"رابین",
+          "Aspen":"آسپن", "Magnolia":"مگنولیا"}
 
 
 def local_example(item):
@@ -42,6 +44,8 @@ def local_example(item):
     style = GARMENTS[a.garment]
     if a.garment != 'skirt':
         style += f" {NECKS[a.neckline]} با {SLEEVES[a.sleeve]}"
+    elif m.get('upper_tier_length'):
+        style += " دوطبقه"
     length = m.get('shirt_length', m.get('skirt_length'))
     note = NECKS.get(a.neckline, "کمر کشی") + f" · قد {length:g} سانتی‌متر".translate(DIGITS)
     values = [f"{FIELDS[k]} {v:g} سانتی‌متر".translate(DIGITS) for k, v in m.items()]

@@ -44,7 +44,10 @@ function measurementDiagram(key, garment, cut, sleeve) {
       `<path d="M87 17H173V30L202 137Q130 154 58 137L87 30Z"/>
        <path d="M87 30H173 M97 30L80 140 M114 30L105 144 M146 30L155 144 M163 30L180 140" stroke="#82a495"/>
        ${guide('M60 131Q130 148 200 131')}`;
-    mark = flat ? line(43,137,217,137) : line(130,17,130,145);
+    if (!flat && cut === 'tiered') {
+      shape += '<path d="M74 78H186 M86 78l-3 8 M102 78l-2 7 M118 78v8 M142 78v8 M158 78l2 7 M174 78l3 8" fill="none"/>';
+    }
+    mark = flat ? line(43,137,217,137) : key === 'upper_tier_length' ? line(130,30,130,78) : line(130,17,130,145);
   } else {
     const dress = garment === 'dress', joined = dress && cut !== 'plain';
     const long = sleeve === 'long_set_in', mid = sleeve === 'three_quarter_set_in';
@@ -119,7 +122,11 @@ function installMeasurementHelp(fields) {
     instruction.textContent = key === 'flat_hem' && garment === 'skirt'
       ? (isFa() ? 'قبل از چین دادن، عرض یک تکهٔ دامن را از یک درز پهلو تا درز دیگر اندازه بگیرید.' : 'Before gathering, measure one unfolded panel from side seam to side seam.')
       : t(hint);
-    tip.innerHTML = measurementDiagram(key, garment, $('cut').value, $('sleeve').value);
+    if (key === 'upper_tier_length' && garment === 'skirt') {
+      instruction.textContent = t('From the bottom of the waistband to the tier seam.');
+    }
+    const cut = garment === 'skirt' ? $('skirt-cut').value : $('cut').value;
+    tip.innerHTML = measurementDiagram(key, garment, cut, $('sleeve').value);
     const header = document.createElement('div');
     header.append(heading,value);
     tip.prepend(header);

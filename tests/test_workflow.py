@@ -25,18 +25,34 @@ class WorkflowTests(unittest.TestCase):
 
     def test_gallery_collections(self):
         counts = Counter(item['attributes']['garment'] for item in self.examples)
-        self.assertEqual(counts, {'dress': 76, 't_shirt': 32, 'skirt': 12})
+        self.assertEqual(counts, {'dress': 184, 't_shirt': 44, 'skirt': 20})
+        added = Counter(item['attributes']['garment'] for item in self.examples if item.get('new'))
+        self.assertEqual(added, {'dress': 108, 't_shirt': 12, 'skirt': 8})
         self.assertEqual(len({item['id'] for item in self.examples}), len(self.examples))
         for key in ('name', 'script'):
             self.assertEqual(len({item[key] for item in self.examples}), len(self.examples))
             self.assertEqual(len({item['fa'][key] for item in self.examples}), len(self.examples))
+        combinations = {(neck, sleeve) for neck in ('crew', 'scoop', 'boat', 'ballet', 'v_neck')
+                        for sleeve in ('short_set_in', 'three_quarter_set_in', 'long_set_in')}
         for model in ('men', 'women'):
             tees = [item['attributes'] for item in self.examples if item.get('model') == model]
-            self.assertEqual(len(tees), 10)
+            self.assertEqual(len(tees), 16)
             self.assertEqual({tee['garment'] for tee in tees}, {'t_shirt'})
-            self.assertEqual({tee['neckline'] for tee in tees}, {'crew', 'scoop', 'boat', 'ballet', 'v_neck'})
-            self.assertEqual({tee['sleeve'] for tee in tees},
-                             {'short_set_in', 'three_quarter_set_in', 'long_set_in'})
+            self.assertEqual({(tee['neckline'], tee['sleeve']) for tee in tees}, combinations)
+        from collection import CUTS
+        for cut, *_ in CUTS:
+            styles = [item['attributes'] for item in self.examples
+                      if item['attributes']['garment'] == 'dress' and item['name'].partition(' ')[2] == cut.lower()]
+            self.assertEqual({(style['neckline'], style['sleeve']) for style in styles}, combinations, cut)
+
+    def test_tiered_skirt_scripts(self):
+        for script in ('Two-tier skirt. Upper tier length 24 cm.',
+                       'دامن دوطبقه. قد طبقه بالا ۲۴ سانتی‌متر.'):
+            data = self.client.post('/describe', json={'description': script}).json()
+            self.assertEqual(data['attributes']['garment'], 'skirt')
+            self.assertEqual(data['measurements'], {'upper_tier_length': 24})
+        for script in ('A tiered skirt.', 'دامن دوطبقه', 'Skirt. Upper tier length 19 inches.'):
+            self.assertEqual(self.client.post('/describe', json={'description': script}).status_code, 422)
 
     def test_every_example_exports_without_credentials(self):
         patterns = {}
@@ -56,15 +72,15 @@ class WorkflowTests(unittest.TestCase):
                 svg = ElementTree.fromstring(response.content)
                 ns = '{http://www.w3.org/2000/svg}'
                 outlines = tuple(piece.attrib['points'] for piece in svg.findall(f'{ns}polygon'))
-                self.assertEqual(len(outlines), 2 if skirt else 4 + extra)
+                self.assertEqual(len(outlines), (2 if skirt else 4) + extra)
                 self.assertTrue(outlines not in patterns, f"Duplicate pattern of {patterns.get(outlines)}")
                 patterns[outlines] = example['id']
-                self.assertEqual(len(svg.findall(f"{ns}rect[@class='piece-frame']")), 2 if skirt else 4 + extra)
+                self.assertEqual(len(svg.findall(f"{ns}rect[@class='piece-frame']")), (2 if skirt else 4) + extra)
                 dimensions = svg.findall(f"{ns}text[@class='edge-dimension']")
-                self.assertEqual(len(dimensions), 8 if skirt else 21 + 4*extra)
+                self.assertEqual(len(dimensions), (8 if skirt else 21) + 4*extra)
                 point_labels = svg.findall(f"{ns}text[@class='point-label']")
-                self.assertEqual(len(point_labels), 10 if skirt else 31 + 4*extra)
-                self.assertEqual(len({label.text for label in point_labels}), 10 if skirt else 31 + 4*extra)
+                self.assertEqual(len(point_labels), (10 if skirt else 31) + 4*extra)
+                self.assertEqual(len({label.text for label in point_labels}), len(point_labels))
                 for label in dimensions:
                     self.assertRegex(label.text, r'^[FBSNPWUL]-[A-Z]/[A-Z]: \d+\.\d{2} cm$')
                 for format in ['svg', 'pdf', 'plotter', 'single']:
@@ -190,7 +206,9 @@ class WorkflowTests(unittest.TestCase):
             self.assertEqual(self.client.post('/pattern', json=body).status_code, 422)
 
     def test_routes_and_assets(self):
-        for path in ['/', '/static/style.css', '/static/app.js', '/static/measure-help.js', '/static/models.js', '/health', '/docs']:
+        for path in ['/', '/static/style.css', '/static/app.js', '/static/measure-help.js',
+                     '/static/models.js', '/static/gallery.js', '/static/i18n.js',
+                     '/static/spool.svg', '/static/sewing-kit.svg', '/health', '/docs']:
             self.assertEqual(self.client.get(path).status_code, 200)
         self.assertFalse(self.client.get('/health').json()['api_key_required'])
         self.assertEqual(self.client.post('/pattern?format=zip', json=self.body()).status_code, 422)

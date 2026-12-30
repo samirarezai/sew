@@ -6,7 +6,7 @@ const {runInNewContext} = require('node:vm');
 
 // Load the browser script without adding a Node-only export to the studio.
 const source = readFileSync(join(__dirname, '../static/models.js'), 'utf8');
-const {modelSketch, previewFigures} = runInNewContext(source + '\n({modelSketch, previewFigures})');
+const {modelSketch, previewFigures, sketchBlock} = runInNewContext(source + '\n({modelSketch, previewFigures, sketchBlock})');
 const models = Object.keys(previewFigures);
 const tee = {
   body_chest: 92, flat_chest: 50, flat_hem: 50, shirt_length: 64,
@@ -20,6 +20,47 @@ const designs = [
   {attributes: {garment: 'skirt', neckline: 'none', sleeve: 'none'},
     measurements: {waist: 76, hip: 102, skirt_length: 72, flat_hem: 100}}
 ];
+
+test('neckline widths and depths follow the sewing block independently', () => {
+  const example = {...tee, shoulder_span:40};
+  for (const [style, neck, front, back] of [
+    ['crew',7.6,7.6,2.28], ['scoop',9.2,14.26,2.76], ['boat',11.8,4.2,3.54],
+    ['ballet',10.6,10.8,9.328], ['v_neck',8.2,14.6,2.46]
+  ]) {
+    const block = sketchBlock(example,style);
+    for (const [key,value] of Object.entries({shoulder:20, neck, frontDrop:front, backDrop:back,
+        depth:20.5, slope:2.6, band:1.5})) {
+      assert.ok(Math.abs(block[key]-value)<1e-10, style+' '+key);
+    }
+    const wider = sketchBlock({...example, neck_width:25},style);
+    assert.equal(wider.neck,12.5);
+    assert.equal(wider.frontDrop, block.frontDrop);
+    assert.equal(wider.backDrop, block.backDrop);
+  }
+});
+
+test('the illustration reflects each construction measurement on the intended side', () => {
+  const dress = designs[1];
+  const geometry = (changes,back=false) => {
+    const svg = modelSketch({...dress, measurements:{...dress.measurements, ...changes}}, 'women', back, '#879a89');
+    return [...svg.matchAll(/ d="([^"]+)"/g)].map(match=>match[1]).join(' ');
+  };
+  for (const [key,value] of Object.entries({
+    flat_chest:55, flat_hem:108, shirt_length:122, shoulder_span:44, sleeve_length:50,
+    flat_sleeve_opening:12, neck_width:19, shoulder_drop:4, armhole_depth:23, flat_bicep:22,
+    finished_band_width:2, bodice_length:40, upper_tier_length:41
+  })) {
+    for (const back of [false,true]) assert.notEqual(geometry({},back),geometry({[key]:value},back),key);
+  }
+  for (const back of [false,true]) {
+    assert.notEqual(geometry({},back),geometry(back ? {back_neck_depth:5} : {front_neck_depth:12},back));
+    assert.equal(geometry({},back),geometry(back ? {front_neck_depth:12} : {back_neck_depth:5},back));
+  }
+  // A 2 cm band sits inside the 16 cm wide, 14 cm deep V attachment line.
+  const vNeck = geometry({neck_width:16,shoulder_span:38,front_neck_depth:14,finished_band_width:2});
+  assert.match(vNeck,/M8 0L0 14L-8 0/);
+  assert.match(vNeck,/H6L0 12L-6 0H-8/);
+});
 
 for (const design of designs) {
   test(`${design.attributes.garment} has distinct front and back views on every model`, () => {

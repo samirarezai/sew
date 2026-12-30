@@ -108,6 +108,13 @@ function renderMeasurements() {
   if (dress && $('cut').value !== 'plain') {
     $('pieces').textContent = $('cut').value === 'tiered' ? t('Six pieces. Bodice front and back, sleeve, neckband and two skirt tiers.') : t('Five pieces. Bodice front and back, sleeve, neckband and gathered skirt.');
   }
+  const bandTip = skirt
+    ? 'Place the waistband seam at the center back. Match the double marks to the side seams and the single marks to the skirt marks.'
+    : $('neckline').value === 'v_neck'
+      ? 'Match the single neckband marks to the shoulders. Overlap the ends at the V and match the double marks to the center back.'
+      : 'Join the neckband at the center back. Match its single marks to the shoulders and its double marks to the center front.';
+  const gathered = tieredSkirt || (dress && $('cut').value !== 'plain');
+  $('alignment-tip').textContent = t(bandTip) + (gathered ? ' ' + t('Spread the gathers evenly between the panel marks.') : '');
   const values = sizes();
   drawDesign(values);
   $('progress').textContent = isFa() ? digits(`${Object.keys(values).length} از ${visible.length} اندازه`) : `${Object.keys(values).length} of ${visible.length} measurements`;
@@ -289,10 +296,15 @@ function showChecks(report, measurements) {
     'Checks cover digital stitching lines. Verify printer scale and fit separately.';
   const list = document.createElement('dl');
   const keys = measurements.skirt_length ? ['skirt_length','flat_hem','waistband'] : [...fitNames,'neckline'];
-  if (measurements.skirt_length && measurements.upper_tier_length) {
+  if (measurements.bodice_length) {
+    keys.push('bodice_length');
+    if (!measurements.upper_tier_length) keys.push('gathered_skirt_length');
+  }
+  if (measurements.upper_tier_length) {
     keys.push('upper_tier_length','upper_tier_width','lower_tier_length');
   }
   const calculated = {waistband:'Unfolded waistband', neckline:'Neckline seam',
+    gathered_skirt_length:'Gathered skirt length',
     upper_tier_width:'Flat upper tier width', lower_tier_length:'Lower tier length'};
   for (const key of keys) {
     const label = document.createElement('dt'), value = document.createElement('dd');
@@ -375,76 +387,19 @@ $('zoom').oninput = () => {
   $('preview-image').style.width = $('scale').textContent;
 };
 
-// Flat and modeled views share one fabric definition in both the gallery and the sketch.
-function fabricPattern(id, color, print, image = '') {
-  const motif = {
-    stripe:'<path d="M0 2H8" stroke="white" stroke-width="1.2"/>',
-    dot:'<circle cx="4" cy="4" r="1.3" fill="white"/>',
-    check:'<path d="M0 2H8 M2 0V8" stroke="white" stroke-opacity=".4" stroke-width="4"/>',
-    leaf:`<path d="M1 6Q.4 2 4 1Q4 5 1 6M5 7Q4 4 7 3Q8 6 5 7" fill="#fff7da" opacity=".85"/>
-      <path d="M.6 7L2.8 3M4.7 7L6.5 4.7" stroke="#314c46" stroke-width=".42" opacity=".6"/>`,
-    pinstripe:'<path d="M2 0V8M4 0V8" stroke="white" stroke-width=".55" opacity=".85"/>',
-    diamond:'<path d="M0 4L4 0 8 4 4 8Z" stroke="#fff8e5" stroke-width=".6" fill="none"/><circle cx="4" cy="4" r=".8" fill="white"/>',
-    flower:`<g fill="#fff3d9">
-      <path d="M3 3C-.3 2 2 .3 3 2Q4.3-.2 4 2.6Q7 3.7 4 4Q4.7 6.5 3 4.6Q.2 5.4 2.1 3.7Z"/>
-      <circle cx="6.6" cy="6.4" r=".65"/></g><circle cx="3.1" cy="3.4" r=".63" fill="#c78e37"/>`
-  }[print] || '';
-  const texture = image ? `<image width="8" height="8" preserveAspectRatio="xMidYMid slice" href="${image}"/>` : motif;
-  return `<defs><pattern id="${id}" width="8" height="8" patternUnits="userSpaceOnUse" stroke="none">
-    <rect width="8" height="8" fill="${color}"/>${texture}</pattern></defs>`;
-}
-function garmentSVG(design, model, back, fabric) {
-  if (model !== 'flat') return modelSketch(design, model, back, fabric);
-  const {measurements:m, attributes} = design;
-  if (attributes.garment === 'skirt') {
-    const half = m.waist / 2, hem = m.flat_hem * .78, h = m.skirt_length;
-    let seam = '';
-    if (m.upper_tier_length && h > 11) {
-      const fraction = Math.min(1, m.upper_tier_length / (h-3));
-      const y = 8 + (h-11)*fraction, width = half + (hem-half)*fraction;
-      const gathers = Array.from({length:17}, (_,i) => `M${(i-8)*width/9} ${y}l${(i-8)/6} ${Math.min(h-3-y,3+i%3)}`).join('');
-      seam = `<path d="M${-width} ${y}H${width} ${gathers}" stroke-width=".8"/>`;
-    }
-    const folds = [-.8,-.52,-.24,.12,.4,.7].map(f =>
-      `<path d="M${f*half} 8 Q${f*half} ${h*.4} ${f*hem} ${h-2}"/>`).join('');
-    const radius = Math.max(90, hem+5, half+5);
-    return `<svg viewBox="${-radius} -6 ${radius*2} ${Math.max(116,h+12)}" aria-hidden="true" stroke="#30463f" stroke-width="1.1" fill="${fabric}">
-      <path d="M${-half} 0 H${half} V8 L${hem} ${h-3} Q0 ${h+4} ${-hem} ${h-3} L${-half} 8 Z"/>
-      <g fill="none"><path d="M${-half} 8 H${half}"/><g opacity=".48">${folds}</g>${seam}
-      <path stroke-dasharray="2 2" d="M${-hem+1} ${h-6} Q0 ${h+1} ${hem-1} ${h-6}"/></g></svg>`;
-  }
-  const w = m.shoulder_span/2, h = m.shirt_length, c = m.flat_chest/2, hem = m.flat_hem/2;
-  const neck = attributes.neckline;
-  const n = w*({scoop:.46,boat:.59,ballet:.53,v_neck:.41}[neck] || .38);
-  const front = {scoop:n*1.55,boat:w*.21,ballet:w*.54,v_neck:w*.73}[neck] || n;
-  const d = back ? n*(neck === 'ballet' ? .88 : .3) : front;
-  const angle = m.sleeve_length > 30 ? .53 : .84;
-  const x = Math.max(w + m.sleeve_length*Math.sin(angle), c + 3 + m.flat_sleeve_opening*Math.cos(angle));
-  const y = 3 + m.sleeve_length*Math.cos(angle);
-  const a = x - m.flat_sleeve_opening*Math.cos(angle), b = y + m.flat_sleeve_opening*Math.sin(angle);
-  const join = m.bodice_length, tier = m.upper_tier_length && join + m.upper_tier_length;
-  const side = sign => `L${sign*w} 3 L${sign*x} ${y} L${sign*a} ${b} L${sign*c} ${c*.82} ${join ? 'L'+sign*c+' '+join : ''} L${sign*hem} ${h}`;
-  const seams = `M${w} 3 Q${w-3} ${c*.68} ${c} ${c*.82} M${x-1} ${y-1.6} L${a-1} ${b-1.6}`;
-  const collar = (r,drop) => neck === 'v_neck' && !back ? `L0 ${drop} L${-r} 0` : `C${r} ${drop*1.34} ${-r} ${drop*1.34} ${-r} 0`;
-  function gathers(at,width) {
-    let path = `M${-width} ${at} H${width}`;
-    for(let i=-8;i<=8;i++) path += ` M${i*width/9} ${at} l${i/6} ${4+Math.abs(i%3)}`;
-    return path;
-  }
-  const radius = Math.max(55, hem+5, x+4);
-  const height = Math.max(h+10,b+10,attributes.garment === 'dress' ? 118 : 90);
-  return `<svg viewBox="${-radius} -5 ${2*radius} ${height}" aria-hidden="true" stroke="#30463f" stroke-width=".85" stroke-linejoin="round" fill="${fabric}">
-    <path d="M${-n} 0 ${side(-1)} H${hem} ${'L'+(join ? c+' '+join+' L' : '')+c+' '+c*.82} L${a} ${b} L${x} ${y} L${w} 3 L${n} 0 ${collar(n,d)} Z"/>
-    <g fill="none" stroke-width=".55"><path d="${seams}"/><path transform="scale(-1 1)" d="${seams}"/>
-    <path d="M${n+1.6} 0 ${collar(n+1.6,d+1.6)}"/>
-    <path d="${join ? gathers(join,c) : ''} ${tier ? gathers(tier,c+(hem-c)*m.upper_tier_length/(h-join || 1)) : ''}"/>
-    <path stroke-dasharray="1.4 1" d="M${-hem} ${h-2} H${hem}"/></g></svg>`;
-}
 function drawDesign(values) {
   const garment = $('garment').value;
   const attrs = {garment, neckline:$('neckline').value};
   const sample = exampleSizes[garment] || everyday;
-  const m = Object.fromEntries(activeNames().map(key => [key, values[key] || sample[key]]));
+  const m = {};
+  // Keep in-progress, out-of-bounds input out of SVG geometry. The form and
+  // the pattern endpoint still validate the actual values before printing.
+  const valid = n => n >= .01 && n <= 300;
+  for (const key of activeNames()) m[key] = valid(values[key]) ? values[key] : sample[key];
+  for (const key of fitNames) {
+    const value = Number($(key).value);
+    if (!$(key).disabled && valid(value)) m[key] = value;
+  }
   const model = $('model').value || 'flat';
   const label = t('Front and back garment sketch') + ' · ' + ($('model').selectedOptions[0]?.textContent || t('Flat sketch'));
   const sides = [false,true].map((back,i) => {
@@ -459,7 +414,7 @@ function drawDesign(values) {
   $('drawing').innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 280" role="img" aria-label="${label}" font-family="sans-serif" font-size="12" text-anchor="middle">
     ${fabricPattern('fabric', $('color').value, $('print').value, swatch)}${sides.join('')}</svg>`;
   const caption = document.createElement('small');
-  caption.textContent = activeNames().some(k=>!values[k]) ? t('Sketch fills blank dimensions with example sizes.') : t('Illustration only. Check the stitching preview for exact dimensions.');
+  caption.textContent = activeNames().some(k=>!valid(values[k])) ? t('Sketch fills blank dimensions with example sizes.') : t('Illustration only. Check the stitching preview for exact dimensions.');
   $('drawing').append(caption);
 }
 function clearSwatch() {

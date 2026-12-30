@@ -8,7 +8,8 @@ from reportlab.lib.units import cm
 from shapely.geometry import Polygon, box
 from shapely.affinity import scale
 from draft import generate, dress_hip, tier_width
-from annotations import annotations, bounds, match_marks, piece_role
+from annotations import (annotations, assembly_note, balance_marks, bounds, corner_label,
+                         match_marks, piece_role)
 from shirt import SkirtMeasurements, DressMeasurements
 
 CUT = ["Cut 1 on fold", "Cut 1 on fold", "Cut 2 mirrored", "Cut 1 strip",
@@ -26,6 +27,22 @@ TW, TH = 18, 25
 def grid(points):
     left, top, right, bottom = bounds(points)
     return ceil((right-left+2)/TW), ceil((bottom-top+2)/TH)
+
+
+def plotter_size(points):
+    """Keep 1 cm around the annotation frame, plus the outer print margins."""
+    left, top, right, bottom = bounds(points)
+    return max(18, right-left+2), bottom-top+2
+
+
+def joining_note(m):
+    if isinstance(m, SkirtMeasurements):
+        if m.upper_tier_length:
+            return "Gather only the lower tier. Match the upper tier to the waistband without gathering."
+        return "Match the skirt to the waistband without gathering. The elastic gathers the waist."
+    if isinstance(m, DressMeasurements) and m.bodice_length:
+        return "Transfer the ticks between folds and side seams. Distribute gathers evenly between matching ticks."
+    return "Match single neckband marks to shoulders. Stretch the band evenly between marks as you sew."
 
 
 def gather_note(m, fa):
@@ -107,7 +124,10 @@ def guide(canvas, m, title, pieces, skirt, total, plotter):
                 checks.append(f"Gather each {width:.1f} cm panel to {m.flat_chest:g} cm at the bodice. Match quarters and side seams.")
                 if m.upper_tier_length:
                     checks.append(f"Gather each lower panel from {m.flat_hem:g} to {width:.1f} cm. Use 1 cm joins. Hem the bottom tier only.")
-            checks.insert(1, f"Available hip fabric {dress_hip(m):.1f} cm at {m.hip_depth:g} cm from shoulder. Hip ease {dress_hip(m)-m.hip:+.1f} cm.")
+            if m.upper_tier_length:
+                checks.insert(1, f"Upper tier circumference {dress_hip(m):.1f} cm. Clearance over hips {dress_hip(m)-m.hip:+.1f} cm.")
+            else:
+                checks.insert(1, f"Available hip fabric {dress_hip(m):.1f} cm at {m.hip_depth:g} cm from shoulder. Hip ease {dress_hip(m)-m.hip:+.1f} cm.")
     if fa and skirt:
         checks[0] = f"دور بالای دامن پیش از رد کردن کش {circumference:.2f} سانتی‌متر و آزادی باسن {circumference-m.hip:.2f} سانتی‌متر است."
     elif fa:
@@ -115,7 +135,10 @@ def guide(canvas, m, title, pieces, skirt, total, plotter):
                   f"طول نوار یقه {band:.2f} سانتی‌متر ({fa_source}). کشسانی پارچه را بررسی کنید.",
                   f"درز زیر آستین جلو {front:.2f} و پشت {back:.2f} سانتی‌متر است. تک‌علامت برای جلو و دو علامت برای پشت است."]
         if isinstance(m, DressMeasurements):
-            checks.insert(1, f"در فاصلهٔ {m.hip_depth:g} از شانه، دور لباس {dress_hip(m):.1f} و آزادی باسن {dress_hip(m)-m.hip:+.1f} سانتی‌متر است.")
+            if m.upper_tier_length:
+                checks.insert(1, f"دور طبقهٔ بالا {dress_hip(m):.1f} و آزادی نسبت به باسن {dress_hip(m)-m.hip:+.1f} سانتی‌متر است.")
+            else:
+                checks.insert(1, f"در فاصلهٔ {m.hip_depth:g} از شانه، دور لباس {dress_hip(m):.1f} و آزادی باسن {dress_hip(m)-m.hip:+.1f} سانتی‌متر است.")
             if m.bodice_length:
                 checks.append(f"عرض هر تکه را با چین دادن از {width:.1f} به {m.flat_chest:g} سانتی‌متر برسانید و پهلوها را جفت کنید.")
                 if m.upper_tier_length:
@@ -135,8 +158,8 @@ def guide(canvas, m, title, pieces, skirt, total, plotter):
     if title.startswith("V-neck") or "یقه هفت" in title:
         text(42, 133, "V-neck: stabilize the point, clip to the staystitching and overlap the band ends at center front.", 10, True)
     text(42, 110, "Before cutting", 13, True)
-    text(42, 89, "Check the assembly map on page 2. Mark folds and matching points. Baste a sample to check fit.")
-    text(42, 68, "All measurements refer to cotton jersey. Test the fabric and check your measurements before sewing.")
+    text(42, 89, joining_note(m))
+    text(42, 70, "Check the assembly map on page 2. Baste a sample in similar cotton jersey to check the fit.")
     canvas.showPage()
 
     canvas.setFillColorRGB(.09, .25, .24)
@@ -160,7 +183,7 @@ def guide(canvas, m, title, pieces, skirt, total, plotter):
         text(x, y-19, f"{cut}   /   {pages}")
         left, top, right, bottom = Polygon(points).bounds
         text(x, y-36, f"ابعاد دوخت {right-left:.2f} × {bottom-top:.2f} سانتی‌متر" if fa else f"Stitching area   {right-left:.2f} x {bottom-top:.2f} cm")
-        tw, th = (max(18, right-left+10), bottom-top+11) if plotter else (TW, TH)
+        tw, th = plotter_size(points) if plotter else (TW, TH)
         scale = min(235/(cols*tw), (144 if compact else 220)/(rows*th))
         w, h = tw*scale, th*scale
         origin = y-53
@@ -237,6 +260,7 @@ def sheet_header(canvas, title, measurements, width, height):
                           "Sleeve marks: single at front, double at back. Match the cap apex to the shoulder seam.")
     elif measurements.upper_tier_length is not None:
         canvas.drawString(0, .8*cm, gather_note(measurements, fa))
+    canvas.drawString(0, .08*cm, joining_note(measurements))
     canvas.setLineWidth(.5)
     canvas.rect((width-13)*cm, 0, 10*cm, 10*cm)
     canvas.drawCentredString((width-8)*cm, 5*cm, "10 x 10 cm")
@@ -306,6 +330,8 @@ def export_pdf(measurements, destination, neckline_style="crew", plotter=False, 
         cut = cutting_outline(seam, index in (0, 1, 4, 5), hemmed)
         left, top, right, bottom = bounds(points)
         prefix, corners, guides, labels = annotations(index, points, panel_piece=panel)
+        ticks = [*match_marks(index, points), *balance_marks(i, pieces, skirt, neckline_style)]
+        note = assembly_note(i, pieces, skirt, neckline_style, fa)
         cols, rows = grid(points)
         if single:
             cols = rows = 1
@@ -313,7 +339,7 @@ def export_pdf(measurements, destination, neckline_style="crew", plotter=False, 
             tile_width, tile_height = w-2, h-4
         elif plotter:
             cols = rows = 1
-            tile_width, tile_height = max(18, right-left+10), bottom-top+11
+            tile_width, tile_height = plotter_size(points)
             canvas.setPageSize(((tile_width+3)*cm, (tile_height+5)*cm))
         heading = (tile_height+3.6)*cm
         edge = (tile_width+1.5)*cm
@@ -389,20 +415,28 @@ def export_pdf(measurements, destination, neckline_style="crew", plotter=False, 
                 canvas.saveState()
                 canvas.setStrokeColorRGB(.64, .26, .20)
                 canvas.setLineWidth(1.4)
-                for a, b in match_marks(index, points):
+                for a, b in ticks:
                     canvas.line(*mapped(*a), *mapped(*b))
+                if note:
+                    position, text = note
+                    canvas.setFillColorRGB(.52, .21, .16)
+                    text_width = canvas.stringWidth(shaped(text) if fa else text,
+                                                    "SewFa" if fa else "Helvetica-Bold", 14)
+                    canvas.setFont("Helvetica-Bold", 14*min(1, (right-left-1)*cm/text_width))
+                    canvas.drawCentredString(*mapped(*position), text)
                 canvas.restoreState()
                 for letter, position in corners.items():
                     px, py = mapped(*position)
                     canvas.setFillColorRGB(.64, .26, .20)
                     canvas.circle(px, py, .10*cm, stroke=0, fill=1)
                     canvas.setFont("Helvetica-Bold", .6*cm)
-                    canvas.drawString(px+.25*cm, py-.75*cm, f"{prefix}-{letter}")
+                    tx, ty = corner_label(index, letter, panel)
+                    canvas.drawString(px+tx*cm, py-ty*cm, f"{prefix}-{letter}")
                 canvas.setStrokeColorRGB(0, 0, 0)
                 canvas.setFillColorRGB(0, 0, 0)
                 if index in (0, 1, 4, 5):
                     canvas.saveState()
-                    canvas.translate(*mapped(2.6 if waistband else 1.2, (minimum_y+maximum_y)/2))
+                    canvas.translate(*mapped(2.6 if waistband else 1.2, (points[0][1]+maximum_y)/2))
                     canvas.rotate(90)
                     canvas.setFont("Helvetica-Bold", 9)
                     canvas.drawCentredString(0, 0, "ON FOLD")

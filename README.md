@@ -30,7 +30,9 @@ Open [the studio](http://127.0.0.1:8000). `api:app` remains compatible with earl
 
 Search 248 illustrated designs in English or Persian. Use **New only** to see the latest 128 designs. Combine it with the garment, sleeve, neckline and construction filters, or select the result range to jump to another page. Use the heart on a card to save it under **Favorites** in this browser. Browsing, changing views and saving favorites leave the current draft alone.
 
-Select a card to load its text. Choose **Apply script** to use its fictional measurements. A partial script updates only the measurements it names for the same garment. You can also fill blank fields with example sizes.
+Use the magnifying glass to see the front and back on a model or as flat sketches. The detail view shows sample dimensions and sewing notes for that design, including panel widths before and after gathering. Browse the filtered results with the arrows or the left and right arrow keys. Escape returns to the gallery without changing the form.
+
+Select a card or choose **Load script** in its detail view to load the text. Choose **Apply script** to use its fictional measurements. A partial script updates only the measurements it names for the same garment. You can also fill blank fields with example sizes.
 
 ```text
 A cotton jersey crew-neck T-shirt with short set-in sleeves.
@@ -74,7 +76,7 @@ For the API, use garment `skirt` with neckline and sleeve both `none`, or `dress
 
 Switch between **On models** and **Flat sketches** to compare the same designs on the current gallery page. **Women’s tees** and **Men’s tees** each include 16 presets. Both tee collections and every dress cut cover all 15 combinations of five necklines and three sleeve lengths. Applying a design uses the gallery view and fabric, keeping any fabric color, print or swatch you chose yourself.
 
-In **Make it your size**, choose **Preview model** to see any garment on ten figures or as a flat sketch. Choose solid fabric, stripes, polka dots, gingham, wildflowers, leaves, pinstripes or diamonds. The front and back views use the selected fabric and appear in saved drafts and sketch SVGs. Changing the model leaves measurements, pattern geometry and review status unchanged. The drawings illustrate the style and cannot predict fit.
+In **Make it your size**, choose **Preview model** to see any garment on ten figures or as a flat sketch. Choose solid fabric, stripes, polka dots, gingham, wildflowers, leaves, pinstripes or diamonds. Flat sketches and illustrated figures share the draft’s default neck dimensions and shoulder drop. They respond to changes in the sleeve, shoulder, neckline and tier measurements. The relaxed neckband length affects the pattern, while the finished band width sets the width shown in the drawing. The front and back views use the selected fabric and appear in saved drafts and sketch SVGs. Changing the model leaves measurements, pattern geometry and review status unchanged. The drawings illustrate the style and cannot predict fit.
 
 ## Dress designer
 
@@ -143,10 +145,11 @@ The earlier `/analyze` photo and `/measurements/suggest` endpoints remain for co
 .venv/bin/python -m unittest discover -s tests -v
 node --check static/app.js
 node --check static/gallery.js
+node --check static/sketches.js
 node --test tests/test_models.js
 ```
 
-The regression suite checks every example for matching English and Persian measurements, unique pattern outlines, preview, PDF and SVG export with empty provider credentials. It also covers invalid units and dimensions, unsupported styles, review requirements, invalid geometry and routes. The Node tests check front and back views of all three garment types on every figure.
+The regression suite checks every example for matching English and Persian measurements, unique pattern outlines, preview, PDF and SVG export with empty provider credentials. It also covers invalid units and dimensions, unsupported styles, review requirements, invalid geometry and routes. When Node.js is available, the workflow suite renders every gallery design from both sides in both views. It checks for distinct flats, valid SVG references, translated notes and working measurement overrides. The Node tests also check front and back views of all three garment types on every figure.
 
 The Flutter companion remains in `mobile/`; see [mobile setup](mobile/README.md). Vercel hosts the web app and Python API, not the Android/iOS application.
 

@@ -3,7 +3,8 @@ from math import hypot, isclose
 from verification import verify_draft
 from persian import piece_name, dimension
 from xml.etree import ElementTree as ET
-from annotations import annotations, bounds, path_length, match_marks, piece_role
+from annotations import (annotations, assembly_note, balance_marks, bounds, corner_label,
+                         path_length, match_marks, piece_role)
 from shirt import SkirtMeasurements, DressMeasurements
 
 
@@ -97,9 +98,10 @@ def generate(m, output, neckline_style="crew", lang="en"):
         if joined:
             if not depth + 2 < m.bodice_length < m.hip_depth or m.shirt_length - m.bodice_length < 8:
                 raise ValueError("Place the bodice seam below the armhole and above the hip. Leave at least 8 cm for the skirt.")
-            if m.upper_tier_length and not 5 <= m.upper_tier_length <= m.shirt_length - m.bodice_length - 5:
+            if m.upper_tier_length and (m.upper_tier_length < 5 or
+                                        below_minimum(m.shirt_length-m.bodice_length-m.upper_tier_length, 5)):
                 raise ValueError("Leave at least 5 cm for each tier.")
-            if hem < chest * 1.1:
+            if below_minimum(hem, chest * 1.1):
                 raise ValueError("For gathering, set flat hem width to at least 110% of flat chest.")
         if not depth < m.hip_depth < m.shirt_length or hem < chest:
             raise ValueError("Use a dress hem at least as wide as the chest and a hip depth between underarm and hem.")
@@ -158,7 +160,7 @@ def generate(m, output, neckline_style="crew", lang="en"):
             pieces.append(panel("Upper tier", tier_width(m), m.upper_tier_length))
             remaining -= m.upper_tier_length
         pieces.append(panel("Lower tier" if m.upper_tier_length else "Gathered skirt", m.flat_hem, remaining))
-    return write_pieces(pieces, output, m, lang=lang)
+    return write_pieces(pieces, output, m, lang=lang, neckline_style=neckline_style)
 
 
 def panel(name, width, height):
@@ -181,14 +183,15 @@ def dress_hip(m):
     return 2 * (m.flat_chest + (m.flat_hem - m.flat_chest) * (m.hip_depth - depth) / (m.shirt_length - depth))
 
 
-def write_pieces(pieces, output, m, lang="en"):
+def write_pieces(pieces, output, m, lang="en", neckline_style="crew"):
     report = verify_draft(pieces, m)
     if output is None:
         return pieces
     root = ET.Element('svg', xmlns='http://www.w3.org/2000/svg')
     x, page_height = 1, 0
+    skirt = isinstance(m, SkirtMeasurements)
     for i, (name, points) in enumerate(pieces):
-        index, panel_piece = piece_role(i, len(pieces), isinstance(m, SkirtMeasurements))
+        index, panel_piece = piece_role(i, len(pieces), skirt)
         left, top, right, bottom = bounds(points)
         width, height = right-left, bottom-top
         dx, dy = x-left, 4-top
@@ -214,9 +217,21 @@ def write_pieces(pieces, output, m, lang="en"):
         for start, end in match_marks(index, points):
             ET.SubElement(root, 'polyline', points=f'{point(start)} {point(end)}',
                           stroke='#a34232', **{'class':'match-mark', 'stroke-width':'.055'})
+        for start, end in balance_marks(i, pieces, skirt, neckline_style):
+            ET.SubElement(root, 'polyline', points=f'{point(start)} {point(end)}',
+                          stroke='#a34232', **{'class':'balance-mark', 'stroke-width':'.055'})
+        note = assembly_note(i, pieces, skirt, neckline_style, lang == 'fa')
+        if note:
+            (px, py), text = note
+            label = ET.SubElement(root, 'text', x=str(px+dx), y=str(py+dy),
+                                  **{'class':'assembly-note', 'font-family':'sans-serif',
+                                     'font-size':str(min(.53, (width-1)/(.65*len(text)))),
+                                     'text-anchor':'middle', 'fill':'#8c392b'})
+            label.text = text
         for letter, (px, py) in corners.items():
             ET.SubElement(root, 'circle', cx=str(px+dx), cy=str(py+dy), r='.12', fill='#a34232')
-            label = ET.SubElement(root, 'text', x=str(px+dx+.25), y=str(py+dy+.75),
+            tx, ty = corner_label(index, letter, panel_piece)
+            label = ET.SubElement(root, 'text', x=str(px+dx+tx), y=str(py+dy+ty),
                                   **{'font-size': '.6', 'font-family': 'sans-serif', 'font-weight': 'bold',
                                      'fill': '#a34232', 'paint-order': 'stroke', 'stroke': '#fffef9',
                                      'stroke-width': '.15', 'class': 'point-label'})

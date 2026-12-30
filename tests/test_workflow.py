@@ -1,6 +1,9 @@
 """Credential-free parser, preview and download regression tests."""
 import os
 import json
+import shutil
+import subprocess
+from pathlib import Path
 import unittest
 from collections import Counter
 from unittest.mock import patch
@@ -44,6 +47,11 @@ class WorkflowTests(unittest.TestCase):
             styles = [item['attributes'] for item in self.examples
                       if item['attributes']['garment'] == 'dress' and item['name'].partition(' ')[2] == cut.lower()]
             self.assertEqual({(style['neckline'], style['sleeve']) for style in styles}, combinations, cut)
+
+    @unittest.skipUnless(shutil.which('node'), 'Node.js required to render the gallery')
+    def test_all_gallery_views(self):
+        subprocess.run(['node', str(Path(__file__).with_name('check_gallery.js'))],
+                       input=json.dumps(self.examples), text=True, check=True)
 
     def test_tiered_skirt_scripts(self):
         for script in ('Two-tier skirt. Upper tier length 24 cm.',
